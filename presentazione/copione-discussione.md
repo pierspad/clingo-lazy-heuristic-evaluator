@@ -1,82 +1,125 @@
-# Copione della discussione
+# Copione della discussione (5 minuti)
 
-Dodici slide in inglese e due slide di riserva, con un esempio comune per introdurre problema, implementazione e semantica.
+Undici slide principali (~640 parole parlate, ~4m45s a 135 parole/min) più due slide di riserva per le domande. Struttura: contesto (1–2), problema (3), soluzione e semantica (4–5), setup e risultati comparativi (6–9), conclusioni (10–11).
 
-## 1. Lazy Declarative Heuristics in Answer Set Programming
+---
 
-**Da proiettare.** Titolo ufficiale, Pierpaolo Spadafora, matricola 263722, relatori con titoli e atenei.
+## 1. Title Slide (~20 s)
 
-**Da dire.** In Answer Set Programming, we describe what makes a solution valid. A heuristic tells the solver which choice to try next. In this thesis I look at heuristics that need to know what the solver has already assigned. That information becomes available during search, but in clingo a conventional heuristic directive is grounded before search begins. I built a propagator to evaluate these heuristics on the current assignment.
+**Da proiettare.** Titolo ufficiale, *Pierpaolo Spadafora*, matricola 263722, *Master's Degree in Artificial Intelligence and Computer Science*, relatori con titoli e atenei.
 
-## 2. One heuristic rule, two ways to use it
+**Da dire.**
+In Answer Set Programming, we state what makes a solution valid, and domain-specific heuristics tell the solver which choice to try next. In `clingo`, however, heuristic directives are grounded before search begins, which breaks down when a heuristic depends on the current partial assignment. I built a propagator that evaluates declarative heuristics lazily during search inside `clingo`.
 
-**Da dire.** Each item can be chosen, and a larger number gets a higher preference. For four item facts, grounding produces the four directives on the left. Our lazy evaluator keeps one template and registers the candidate literals. As assignments change, it updates its state. When clingo asks for a choice, it can propose the best available literal without generating those four ground heuristic directives. The base program still goes through grounding.
+---
 
-## 3. Where should 1 go?
+## 2. One heuristic rule, two ways to use it (~25 s)
 
-**Da dire.** B sums to four and C to five. We want to place one in the lighter set, B. Look at just this one target in the bound-based ground simulation. A stands for the sum of the values assigned to C. The possible sums run from zero through ten. Each line has a different bound and a different weight. Read down the first column. At sum five the last enabled bound is five and its weight is twenty-six. For C of one the opposite sum is four, giving a weight of twenty-one. That is how B wins. Across two sets and four numbers we need eighty-eight directives. For this benchmark the number of bounds per target grows quadratically and the total grows cubically.
+**Da proiettare.** Regola statica di esempio e confronto: 4 direttive ground a sinistra vs 0 direttive ground a destra.
 
-## 4. The C++ propagator uses the heuristic interface
+**Da dire.**
+Consider this simple rule: each item can be chosen, and larger numbers get higher priority. Standard `clingo` grounds it into four directives before search starts. Our lazy propagator keeps a single template and tracks which candidates are free on the trail. When `clingo` asks for a decision, it returns the highest-ranked free literal, without grounding heuristic rules. The base problem still goes through grounding.
 
-**Da dire.** Init registers candidate literals and watches, then control passes to clingo. A watched literal becoming true triggers propagate. It updates the heuristic state. A branching request triggers decide, which returns the preferred literal. Backtracking triggers undo, which restores the state. Follow each pair of arrows as a separate event.
+---
 
-## 5. SWI-Prolog queries the trail
+## 3. Why dynamic heuristics blow up: BSP (~35 s)
 
-**Da dire.** After initialization, clingo asks decide for a literal. The backend runs the Prolog query against the current trail. Each answer proposes a target, weight, priority and modifier. C++ maps the proposals to solver literals, keeps eligible targets and returns the best literal through decide to clingo.
+**Da proiettare.** La regola dinamica BSP con `#sum` e l'esplosione dei bound per `b(1)` a `A = 5` (evidenziata la riga `[26,true]`).
 
-## 6. Differences between semantics
+**Da dire.**
+The real bottleneck appears when a heuristic depends on a dynamic aggregate over guessed atoms, as in the Balanced Sum Problem. Here we want to place `1` in the lighter set `B`, because `C` already sums to five. To simulate that dynamic sum in ground `clingo`, we must unroll every reachable bound from zero to ten as a separate directive. At `A = 5`, bounds zero through five hold and give weight twenty-six for `b(1)`, beating twenty-one for `c(1)`. Across all targets, that grows cubically: over one million ground directives at `n = 100`, versus just two lazy templates.
 
-**Da proiettare.** Tre differenze. Negazione su atomo libero, aggregato dinamico, massimo vuoto.
+---
 
-**Da dire.** Suppose C of four is still unassigned. A clingo-like negative guard waits until its atom is established false. An Alpha-like negative guard can already hold while the atom is unassigned. This concerns the heuristic condition, not the truth of the atom in the solution. For the dynamic aggregate equalities studied here, the clingo-like evaluation waits for the value to be fixed. The Alpha-like evaluation uses the atoms currently true. A third difference is the value of an empty maximum. Alpha uses zero, and clingo uses negative infinity.
+## 4. Lazy heuristic propagator in clingo (~30 s)
 
-## 7. Four ways to evaluate a heuristic
+**Da proiettare.** Diagramma dei callback `init`, `propagate`, `decide`, `undo` e schede dei due backend (C++ e SWI-Prolog).
 
-**Da proiettare.** Matrice ground/lazy × clingo-like/Alpha-like.
+**Da dire.**
+We integrate this into `clingo` via its public `Heuristic` interface. `init` registers candidate literals and watches. During search, `propagate` and `undo` update the heuristic state on watched literals and backtracking, while `decide` returns the preferred literal. We implemented two backends: a compiled C++ backend with incremental aggregates—fast, around ten-to-the-minus-four milliseconds per decision—and an embedded SWI-Prolog backend that queries the live trail via foreign predicates, trading speed for a richer relational language.
 
-**Da dire.** I crossed the representation with the reading of the partial assignment, and included a baseline without domain heuristics. The four variants run in clingo. The ground Alpha-like version simulates that reading with transformations such as bound-guarded unrolling. Those transformations have limits. On HRP, for example, the ground simulation drops some capacity guards, so it can suggest different choices from the lazy version. I also use the Alpha solver itself as an external comparison.
+---
 
-## 8. BSP search drops to 120 choices
+## 5. Partial-assignment semantics matter (~25 s)
 
-**Da proiettare.** Grafico BSP delle scelte per dimensione e dato a n = 120.
+**Da proiettare.** Tabella delle tre differenze semantiche (`not a`, `#sum`, `#max` vuoto) ed esempio con `c(2)` vero e `c(3)` libero.
 
-**Da dire.** The baseline and lazy clingo-like choice counts agree because the lazy clingo-like heuristic finds no applicable candidates during search on this encoding. The Alpha-like variant can guide the solver while the targets are still free, reaching a solution in one hundred and twenty choices with no conflicts. Solving takes about four hundredths of a second, but grounding still takes around one hundred and fifty-four seconds. The base program remains a major cost in this BSP encoding.
+**Da dire.**
+Keeping the representation compact is not enough; how conditions read a partial assignment also matters. Under `clingo`-like semantics, default negation waits until an atom is established false, a sum waits until all elements are fixed, and an empty max is minus infinity. Under Alpha-like semantics, `not a` holds when `a` is not true, aggregates sum currently true atoms, and an empty max is zero—so guidance fires immediately from the first decision.
 
-## 9. BSP choices with ga hidden
+---
 
-**Da dire.** Here I hide the ground Alpha-like simulation so we can follow the other curves. With one hundred and twenty items the unguided solver makes over seventy-eight thousand choices. Lazy Alpha-like guidance needs one hundred and twenty. The expensive part that remains is grounding the base program.
+## 6. Experimental design: 4 variants, 3 families (~20 s)
 
-## 10. PUP uses nearly half the time and memory
+**Da proiettare.** Matrice `gc`, `ga`, `lc`, `la`, baseline `gc_noheur`, riferimento esterno Alpha e le tre famiglie BSP, PUP, HRP.
 
-**Da proiettare.** Grafico della memoria al crescere di N e confronto su double-200, entrambi Alpha-like. Tempo interno 438.6 e 224.0 s. Picco di memoria 24.4 e 12.7 GB.
+**Da dire.**
+Crossing representation and semantics gives four `clingo` variants—`gc`, `ga`, `lc`, `la`—compared against an unguided baseline and the lazy-grounding solver Alpha as an external reference, with a 600-second and 30-gigabyte budget. We test three benchmarks: Balanced Sum (`BSP`), Partner Units (`PUP`), and House Reconfiguration (`HRP`), which has nested negations without dynamic aggregates.
 
-**Da dire.** The Partner Units Problem allocates zones and sensors to units under capacity and connectivity constraints. The unguided baseline reaches size eighty. Both Alpha-like variants solve the published suite through size two hundred. On that largest instance, lazy evaluation brings total clingo time down to about two hundred and twenty-four seconds and peak memory to twelve point seven gigabytes. Most of the difference in runtime comes from grounding.
+---
 
-## 11. Where does heuristic laziness pay off?
+## 7. BSP: 120 choices, 0 conflicts, 0.04 s solving (~30 s)
 
-**Da proiettare.** BSP, grounding del programma. PUP, costo dell’euristica ground. HRP, costo della singola decisione.
+**Da proiettare.** Grafico `native_solving.png`, tabella a `n = 120` e nota sulla versione compatta `la_co`.
 
-**Da dire.** The most important cost varies across these problems. On BSP, the grounding of the base encoding can dominate. On PUP, heuristic laziness saves time and memory on the same solved instance. On the largest House Reconfiguration instance, the embedded Prolog backend spends roughly ninety-four percent of its time inside the propagator. This shows why we measured the work per decision as well as the number of decisions. My contribution is a way to evaluate a declarative heuristic on the current search state within clingo’s ground-and-solve architecture.
+**Da dire.**
+On `BSP` at `n = 120`, the unguided baseline and lazy `clingo`-like `lc` both make over seventy-eight thousand choices in about forty-five seconds of search, because `lc` finds zero applicable candidates. Ground Alpha simulation `ga` times out already at `n = 70` due to `clasp`'s 16-bit weight saturation. Lazy Alpha-like `la` solves `n = 120` in 120 choices, zero conflicts, and 0.04 seconds of search—though base grounding still takes 154 seconds. When we also make the base constraints compact, grounding drops 680 times, down to six milliseconds.
 
-**Sul risultato HRP.** Both lazy variants execute heuristic rules. On house-14, the Alpha-like reading gives the intended placement order in 86 choices. Under the clingo-like reading some placement conditions become available too late, while other directives can already guide search. This takes 66,717 choices. The benefit here comes from when the rules apply, even without a dynamic aggregate.
+---
 
-## 12. Thank you
+## 8. PUP: nearly half the memory and time (~30 s)
 
-Thank you for your attention. I would be happy to take questions.
+**Da proiettare.** Grafici affiancati `pup_mem.png` e `pup_time.png` (confronto `gc_noheur`, `ga`, `la`, `alpha_qh`).
 
-## 13. Why does the ground BSP ranking deteriorate?
+**Da dire.**
+On `PUP`, guidance becomes essential for reach: the unguided baseline stalls at `N = 80`, whereas `ga`, `la`, and Alpha all solve the full suite up to `N = 200`. Here grounding dominates runtime, and lazy evaluation pays off directly: `la` cuts peak memory nearly in half, from 24.4 to 12.7 gigabytes—matching Alpha's 12.8—and halves total time from 445 to 227 seconds, though Alpha remains faster at 51 seconds.
 
-Different weights become indistinguishable at the upper limit of the 16-bit field. The lazy backend ranks candidates internally. How much this matters depends on how much search relies on the ranking.
+---
 
-## 14. How does the separate Alpha solver compare?
+## 9. HRP and cross-system comparison (~30 s)
 
-On double-200, Alpha and lazy clingo have similar peak memory, but Alpha finishes faster. On house-20 native lazy clingo is faster. The PUP times on this backup slide are external wall times. The main results slide uses clingo’s internal time.
+**Da proiettare.** Grafico `hrp_time.png` e tabella comparativa C++ vs Prolog vs Alpha sulle tre famiglie.
 
-### Per le domande
+**Da dire.**
+Finally, on `HRP`, semantics decides everything: at `N = 14`, wrong `clingo`-like semantics explodes to 66,717 choices versus 86 for `la`. Because `HRP`'s base program is small, lazy C++ `clingo` solves `house-20` in 0.51 seconds, outperforming both Alpha's native mode at 1.79 seconds and its query mode at 15.3 seconds. Meanwhile, SWI-Prolog takes 8.1 seconds there, spending 94.5% of its time inside the propagator due to relational joins.
 
-- BSP compatto, tab. 5.12. A n = 200, baseline 604 regole, lazy Alpha-like 606, ground Alpha-like 8,101,503.
-- Ranking, §§3.1.3–3.1.4. Il campo a 16 bit di clasp può saturare e cancellare distinzioni tra pesi.
-- Alpha, §5.9. Su double-200 ha memoria di picco simile a lazy C++ e tempo inferiore. Su house-20 lazy C++ è più veloce delle configurazioni Alpha testate.
-- Protocollo, §6.2. Una esecuzione per configurazione e istanza.
+---
 
+## 10. Takeaways: where lazy heuristics pay off (~25 s)
 
+**Da proiettare.** Tre punti chiave conclusivi e barra del contributo principale.
+
+**Da dire.**
+To conclude, this thesis shows that declarative dynamic heuristics can be evaluated lazily inside `clingo`'s ground-and-solve pipeline. Lazy evaluation eliminates combinatorial ground heuristic blow-up and halves time and memory on `PUP`, provided the partial-assignment semantics matches the encoding. Compared to Alpha, we match peak memory on `PUP` and beat Alpha when base grounding is small, while full lazy grounding retains an edge when base constraints dominate.
+
+---
+
+## 11. Thank you (~5 s)
+
+**Da proiettare.** Ringraziamento e contatti/matricola.
+
+**Da dire.**
+Thank you for your attention. I would be happy to take your questions.
+
+---
+
+## A1. Backup: Why does the ground BSP ranking deteriorate?
+
+- `clasp` memorizza i pesi di `#heuristic` in un intero con segno a 16 bit (`int16`, massimo **32,767**).
+- Su BSP i pesi appiattiti crescono come $\Theta(n^3)$ e saturano a 32,767: somme parziali diverse collassano sullo stesso peso, `ga` perde il comportamento greedy da $n=60$ ($1.67\text{M}$ scelte) e va in timeout da $n=70$. Su PUP saturano anche i pesi delle zone ($>100{,}000$).
+- Il propagatore lazy C++ ordina internamente i candidati e restituisce direttamente il letterale scelto tramite `decide`, evitando il limite a 16 bit.
+- Su BSP compatto (`_co`) a $n=200$: baseline `604` regole, `la_co` `606`, `ga_co` `8,101,503` (risolvibile comunque perché la propagazione risolve la ricerca).
+
+## A2. Backup: Per-decision overhead: C++ vs. SWI-Prolog
+
+- Tabella `tab:per-decision`: costo C++ $\sim 10^{-4}$ ms/decide su tutte le famiglie; Prolog varia da $0.07$–$0.45$ ms (BSP) a $13.09$ ms (PUP $N=200$) fino a $71.93$ ms (HRP $N=20$, $1{,}248$ candidati/chiamata, $94.5\%$ del tempo nel propagatore).
+- Con i predicati foreign (`true_atom/1`, `false_atom/1`), il tempo di sincronizzazione su PUP `double-200` scende da **17.5 s a 0.63 s** ($27\times$), eliminando il mirroring testuale del trail. Su HRP resta il costo di copia vettoriale nell'enumerazione non-ground.
+
+---
+
+### Note rapide per le domande
+
+- **Protocollo sperimentale (§4, §5.1):** Cluster HPC (`kr-node`), 4 core, limiti **600 s** e **30 GB** (`runlim`), `clingo` 5.8.0, SWI-Prolog 10.0.2; 1 esecuzione per configurazione e istanza (nessun intervallo di confidenza sulla varianza tra run).
+- **BSP compatto (`_co`, tab. 5.12):** A $n=200$, `gc_noheur_co` ha 604 regole (4 ms, 60 scelte), `la_co` 606 regole (30 ms), `ga_co` 8,101,503 regole (30 s, 1.18 GB). Dimostra che l'esplosione delle euristiche è indipendente dalla complessità del programma base.
+- **HRP `ga` approssimazione (§3.1.1, §5.4):** Su HRP `ga` rimuove guardie di capacità (`not fullCabinet(C)`), quindi è un'approssimazione statica e non un equivalente semantico esatto di `la`; per questo il confronto con `alpha_dom` e `alpha_qh` è decisivo.
+- **Impatto della semantica (§5.8):** `lc` è *inerte* su BSP/PUP (0 candidati applicabili) e *fuorviante* su HRP (le regole a priorità bassa senza `not` scattano mentre quelle alte restano bloccate: 66,717 scelte contro 86 a `house-14`).
