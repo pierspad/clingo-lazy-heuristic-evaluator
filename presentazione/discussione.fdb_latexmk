@@ -1,5 +1,5 @@
 # Fdb version 4
-["pdflatex"] 1796170656.48702 "discussione.tex" "discussione.pdf" "discussione" 1796170657.6486 0
+["pdflatex"] 1796171967.0347 "discussione.tex" "discussione.pdf" "discussione" 1796171967.94246 0
   "/usr/share/texmf-dist/fonts/enc/dvips/cm-super/cm-super-t1.enc" 1775415801 2971 def0b6c1f0b107b3b936def894055589 ""
   "/usr/share/texmf-dist/fonts/enc/dvips/tex-gyre/q-ec.enc" 1775415801 2457 aaabbccba4df2a7f7371410ee4e075a3 ""
   "/usr/share/texmf-dist/fonts/map/fontname/texfonts.map" 1775415801 3524 cb3e574dea2d1052e39280babc910dc8 ""
@@ -237,10 +237,10 @@
   "/usr/share/texmf-dist/web2c/texmf.cnf" 1775415801 43569 fd570f2fa160877d211e859f687312ba ""
   "/var/lib/texmf/fonts/map/pdftex/updmap/pdftex.map" 1792536555 5385779 47c0c393a77fd4a098bacfd57d66b88a ""
   "/var/lib/texmf/web2c/pdftex/pdflatex.fmt" 1792536537 3086469 f784dfe136cc4a6c75007bac593c4913 ""
-  "discussione.aux" 1796170657.55587 3369 bfc294c5636e548bae02b9b932f7c9c5 "pdflatex"
-  "discussione.nav" 1796170657.55687 2139 416ccdbe9e82be835eeedd4c2394fcf1 "pdflatex"
-  "discussione.out" 1796170657.55687 81 5bcea9cf7d2d9aece7cac4018e9f6c5b "pdflatex"
-  "discussione.tex" 1796170655.54687 29433 abad9dcab6b93b12514d49ef6bb1a380 ""
+  "discussione.aux" 1796171967.84817 3369 bfc294c5636e548bae02b9b932f7c9c5 "pdflatex"
+  "discussione.nav" 1796171967.84917 2139 416ccdbe9e82be835eeedd4c2394fcf1 "pdflatex"
+  "discussione.out" 1796171967.84917 81 5bcea9cf7d2d9aece7cac4018e9f6c5b "pdflatex"
+  "discussione.tex" 1796171960.2432 29400 d33b4c60e6d22bde90a96ccae8289e72 ""
   "figures/bsp_solving.pdf" 1796058733.61734 24065 f3408ae39baf9f7f71cff68c278f6bdd ""
   "figures/hrp_choices.pdf" 1796058733.87719 18204 714ca8dd48a4400a8a88443ebdda868c ""
   "figures/pup_time_mem.pdf" 1796058733.74334 20383 912ec94ee499486077dd59b8ceb01c85 ""

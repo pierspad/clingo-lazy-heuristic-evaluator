@@ -224,11 +224,11 @@ Step 4: \asp{b(1)}=26 beats \asp{c(1)}=21. Left: guards $0..5$ hold, so weight \
 \noindent{\footnotesize A heuristic acts \emph{before} its atoms are decided, so it must read incomplete information. This affects only the heuristic conditions: the answer sets are unchanged.}\par\smallskip
 \centering\small
 \tablerules
-\begin{tabular}{@{}>{\columncolor{colshade}\raggedright\arraybackslash}p{4.1cm}V>{\raggedright\arraybackslash}p{4.5cm}V>{\columncolor{colshade}\raggedright\arraybackslash}p{4.5cm}@{}}
+\begin{tabular}{>{\raggedright\arraybackslash}p{4.0cm}V>{\raggedright\arraybackslash}p{4.35cm}V>{\raggedright\arraybackslash}p{4.35cm}}
 \toprule
 \rule{0pt}{3.0ex} & \textbf{clingo-like} \textcolor{slate}{(wait)} & \accented{Alpha-like} \textcolor{slate}{(use what is known)}\\[1mm]\midrule
 \rule{0pt}{3.0ex}When does \asp{not a} hold? & only once \asp{a} is \emph{assigned false} & as long as \asp{a} is \emph{not true}\\[1.1mm]\midrule
-\rule{0pt}{3.0ex}Value of \asp{\#sum\{Y : c(Y)\}} & only once \emph{every} \asp{c(Y)} is assigned & sum of the \asp{c(Y)} true \emph{so far}\\[1.1mm]\midrule
+\rowcolor{colshade}\rule{0pt}{3.0ex}Value of \asp{\#sum\{Y : c(Y)\}} & only once \emph{every} \asp{c(Y)} is assigned & sum of the \asp{c(Y)} true \emph{so far}\\[1.1mm]\midrule
 \rule{0pt}{3.0ex}Empty \asp{\#max} \textcolor{slate}{(start of search)} & $-\infty$ (\asp{\#inf}) & \asp{0}\\[1.1mm]\bottomrule
 \end{tabular}
 \par\medskip\raggedright
@@ -279,11 +279,11 @@ Step 4: \asp{b(1)}=26 beats \asp{c(1)}=21. Left: guards $0..5$ hold, so weight \
 \begin{column}{.45\textwidth}
 \accented{Evaluation matrix}\par\medskip
 {\tablerules\setlength{\extrarowheight}{4pt}
-\begin{tabular}{>{\columncolor{colshade}}lV>{\centering\arraybackslash}p{2.1cm}V>{\columncolor{colshade}\centering\arraybackslash}p{2.1cm}}
+\begin{tabular}{lV>{\centering\arraybackslash}p{2.1cm}V>{\centering\arraybackslash}p{2.1cm}}
 \toprule
  & \textbf{clingo-like} & \accented{Alpha-like}\\[1mm]\midrule
 \textbf{Ground} & \vgc & \vga\\[1mm]
-\textbf{Lazy} & \vlc & \vla\\[1mm]\bottomrule
+\rowcolor{colshade}\textbf{Lazy} & \vlc & \vla\\[1mm]\bottomrule
 \end{tabular}}
 \par\medskip
 {\small
@@ -386,11 +386,11 @@ Why: 97.6\% of \vla's time is \emph{grounding the base program}; Alpha grounds r
 \begin{frame}{Backend trade-off: native C++ vs.\ embedded SWI-Prolog}
 \centering\footnotesize
 \tablerules\setlength{\extrarowheight}{3pt}\setlength{\tabcolsep}{4.5pt}
-\begin{tabular}{@{}>{\columncolor{colshade}}lV>{\raggedleft\arraybackslash}p{1.6cm}V>{\columncolor{colshade}\raggedleft\arraybackslash}p{1.95cm}V>{\raggedleft\arraybackslash}p{1.75cm}V>{\columncolor{colshade}\raggedleft\arraybackslash}p{2.05cm}V>{\raggedleft\arraybackslash}p{1.35cm}@{}}
+\begin{tabular}{>{\raggedright\arraybackslash}lV>{\raggedleft\arraybackslash}p{1.6cm}V>{\raggedleft\arraybackslash}p{1.95cm}V>{\raggedleft\arraybackslash}p{1.75cm}V>{\raggedleft\arraybackslash}p{2.05cm}V>{\raggedleft\arraybackslash}p{1.35cm}}
 \toprule
 \rule{0pt}{3ex}\textbf{Instance (\vla)} & \textbf{C++ ms/dec} & \textbf{C++ time} & \textbf{Prolog ms/dec} & \textbf{Prolog time} & \textbf{Prop.\ share}\\[.8mm]\midrule
 \rule{0pt}{3ex}BSP $n=120$ \textcolor{slate}{(120)} & $0.9\cdot 10^{-4}$ & \accented{0.04 s} \textcolor{slate}{solve} & 0.45 & 0.10 s \textcolor{slate}{solve} & 0.03\%\\[.6mm]\midrule
-\rule{0pt}{3ex}PUP $N=200$ \textcolor{slate}{(272/249)} & $5.2\cdot 10^{-4}$ & \accented{227.1 s} \textcolor{slate}{total} & 13.09 & 235.1 s* \textcolor{slate}{total} & 1.7\%\\[.6mm]\midrule
+\rowcolor{colshade}\rule{0pt}{3ex}PUP $N=200$ \textcolor{slate}{(272/249)} & $5.2\cdot 10^{-4}$ & \accented{227.1 s} \textcolor{slate}{total} & 13.09 & 235.1 s* \textcolor{slate}{total} & 1.7\%\\[.6mm]\midrule
 \rule{0pt}{3ex}HRP $N=20$ \textcolor{slate}{(122/106)} & $1.5\cdot 10^{-4}$ & \accented{0.51 s} \textcolor{slate}{total} & 71.93 & 8.08 s \textcolor{slate}{total} & \textbf{94.5\%}\\[.6mm]\bottomrule
 \end{tabular}
 \par\smallskip\raggedright
@@ -409,13 +409,13 @@ Why: 97.6\% of \vla's time is \emph{grounding the base program}; Alpha grounds r
 \begin{frame}{Comparison with the lazy-grounding solver Alpha}
 \centering\footnotesize
 \tablerules\setlength{\extrarowheight}{3pt}
-\begin{tabular}{@{}>{\columncolor{colshade}}lV>{\raggedright\arraybackslash}p{3.3cm}V>{\columncolor{colshade}\raggedright\arraybackslash}p{3.1cm}V>{\raggedright\arraybackslash}p{4.4cm}@{}}
+\begin{tabular}{>{\raggedright\arraybackslash}lV>{\raggedright\arraybackslash}p{3.15cm}V>{\raggedright\arraybackslash}p{3.0cm}V>{\raggedright\arraybackslash}p{4.2cm}}
 \toprule
 \rule{0pt}{3ex} & \textbf{clingo + lazy heur.\ (\vla)} & \textbf{\valpha{} (qh)} & \textbf{Why}\\[.8mm]\midrule
 \rule{0pt}{3ex}\textbf{BSP} & 579.7 s at $n=160$ (max) & 4.2 s at $n=200$ & base program: 52.8\,M ground rules\\[.6mm]
-\rule{0pt}{3ex}\textbf{BSP} \textcolor{slate}{compact} & \accented{0.15 s} at $n=200$ & 4.2 s at $n=200$ & base program becomes small\\[.6mm]\midrule
+\rowcolor{colshade}\rule{0pt}{3ex}\textbf{BSP} \textcolor{slate}{compact} & \accented{0.15 s} at $n=200$ & 4.2 s at $n=200$ & base program becomes small\\[.6mm]\midrule
 \rule{0pt}{3ex}\textbf{PUP} $N=200$ & 227.1 s, 12.7 GB & \textbf{50.9 s}, 12.8 GB & same memory; \vla's time is grounding\\[.6mm]\midrule
-\rule{0pt}{3ex}\textbf{HRP} $N=20$ & \accented{0.51 s}, 50 MB & 15.3 s, 1.7 GB \textcolor{slate}{(dom: 1.8 s)} & small program, fast clasp search\\[.6mm]\bottomrule
+\rowcolor{colshade}\rule{0pt}{3ex}\textbf{HRP} $N=20$ & \accented{0.51 s}, 50 MB & 15.3 s, 1.7 GB \textcolor{slate}{(dom: 1.8 s)} & small program, fast clasp search\\[.6mm]\bottomrule
 \end{tabular}
 \par\bigskip\raggedright\normalsize
 \keybox{Lazy heuristics remove the \textbf{heuristic} part of the grounding bottleneck and match Alpha's search guidance. What is left is the \textbf{base program}: Alpha wins when it is huge to ground, clingo wins when it is small.}
@@ -487,9 +487,9 @@ The semantics is a design choice: these heuristics need the \accented{Alpha-like
 \toprule
 \textbf{Instance} & \textbf{Var.} & \textbf{Decide calls} & \textbf{C++ (ms/dec)} & \textbf{Prolog (ms/dec)} & \textbf{Prolog cand.} & \textbf{Prop.\ share}\\\midrule
 BSP $n=120$ & \texttt{la} & 120 & $0.9\cdot 10^{-4}$ & 0.45 & 121 & 0.03\%\\
-BSP $n=120$ & \texttt{lc} & 78,565 & $1.5\cdot 10^{-4}$ & 0.07 & 0.0 & 2.6\%\\
+\rowcolor{colshade}BSP $n=120$ & \texttt{lc} & 78,565 & $1.5\cdot 10^{-4}$ & 0.07 & 0.0 & 2.6\%\\
 PUP $N=200$ & \texttt{la} & 272 / 249 & $5.2\cdot 10^{-4}$ & 13.09 & 5.2 & 1.7\%\\
-HRP $N=20$  & \texttt{la} & 122 / 106 & $1.5\cdot 10^{-4}$ & 71.93 & 1,248 & 94.5\%\\\bottomrule
+\rowcolor{colshade}HRP $N=20$  & \texttt{la} & 122 / 106 & $1.5\cdot 10^{-4}$ & 71.93 & 1,248 & 94.5\%\\\bottomrule
 \end{tabular}
 \par\bigskip
 \raggedright\small
@@ -502,12 +502,12 @@ HRP $N=20$  & \texttt{la} & 122 / 106 & $1.5\cdot 10^{-4}$ & 71.93 & 1,248 & 94.
 \begin{frame}{Backup: C++ vs.\ Prolog backend vs.\ Alpha}
 \centering\small
 \tablerules\setlength{\extrarowheight}{3pt}
-\begin{tabular}{@{}>{\columncolor{colshade}}lV>{\raggedright\arraybackslash}p{3.2cm}V>{\columncolor{colshade}\raggedright\arraybackslash}p{3.2cm}V>{\raggedright\arraybackslash}p{3.4cm}@{}}
+\begin{tabular}{>{\raggedright\arraybackslash}lV>{\raggedright\arraybackslash}p{3.2cm}V>{\raggedright\arraybackslash}p{3.2cm}V>{\raggedright\arraybackslash}p{3.4cm}}
 \toprule
 \rule{0pt}{3ex}\textbf{Family} & \texttt{la} \textbf{(C++)} & \texttt{la} \textbf{(Prolog)} & \textbf{Alpha}\\[.6mm]\midrule
 \rule{0pt}{3ex}BSP & 0.04 s solve \textcolor{slate}{($n=120$)} & 0.10 s solve \textcolor{slate}{($n=120$)} & \texttt{qh}: 4.2 s total \textcolor{slate}{($n=200$)}\\
  & \textcolor{slate}{max $n=160$} & \textcolor{slate}{max $n=150$} & \\[.6mm]\midrule
-\rule{0pt}{3ex}PUP $N=200$ & 227.1 s, 12.7 GB & 235.1 s*, 12.6 GB & \texttt{qh}: 50.9 s, 12.8 GB\\[.6mm]\midrule
+\rowcolor{colshade}\rule{0pt}{3ex}PUP $N=200$ & 227.1 s, 12.7 GB & 235.1 s*, 12.6 GB & \texttt{qh}: 50.9 s, 12.8 GB\\[.6mm]\midrule
 \rule{0pt}{3ex}HRP $N=20$ & \accented{0.51 s}, 50 MB & 8.08 s \textcolor{slate}{(94.5\% in propagator)} & \texttt{dom}: 1.79 s; \texttt{qh}: 15.3 s\\[.6mm]\bottomrule
 \end{tabular}
 \par\medskip\raggedright
