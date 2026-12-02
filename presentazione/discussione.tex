@@ -115,7 +115,39 @@
 \end{frame}
 
 % -------------------------------------------------------------------------
-% Slide 2: Context
+% Slide 2: Context — ASP, domain heuristics, and two engine paradigms
+% -------------------------------------------------------------------------
+\begin{frame}{ASP, domain heuristics, and solver architectures}
+\noindent{\footnotesize\textbf{Answer Set Programming (ASP)} models hard combinatorial problems declaratively. \textbf{Domain heuristics} guide the solver on \emph{which search-tree branch to explore first}.}\par\smallskip
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.485\textwidth}
+\card[3.45cm]{\accented{Ground-and-solve} \textcolor{slate}{(e.g.\ clingo)}}{%
+\begin{tikzpicture}[font=\fontsize{6.6}{7.6}\selectfont,node distance=2.2mm]
+  \node[box,fill=white,minimum height=6.0mm,inner xsep=1.5mm] (ng) {Non-ground\\[-.5mm]ASP};
+  \node[box,fill=white,minimum height=6.0mm,inner xsep=1.5mm,right=of ng] (gr) {\textbf{Grounder}\\[-.5mm]propositional};
+  \node[box,fill=white,minimum height=6.0mm,inner xsep=1.5mm,right=of gr] (sv) {\textbf{Solver}\\[-.5mm]CDCL search};
+  \draw[flow] (ng)--(gr);
+  \draw[flow] (gr)--(sv);
+\end{tikzpicture}\\[1.6mm]
+\textbf{Pro:} fast CDCL search and pruning.\\[.8mm]
+\textbf{Con:} if a heuristic depends on the search state, grounding must enumerate every reachable case (memory \& time blowup).}
+\end{column}
+\begin{column}{.485\textwidth}
+\card[3.45cm]{\accented{Lazy grounding} \textcolor{slate}{(e.g.\ Alpha)}}{%
+\begin{tikzpicture}[font=\fontsize{6.6}{7.6}\selectfont,node distance=2.8mm]
+  \node[box,fill=white,minimum height=6.0mm,inner xsep=1.8mm] (ng2) {Non-ground\\[-.5mm]ASP};
+  \node[box,fill=white,minimum height=6.0mm,inner xsep=2.0mm,right=of ng2] (lz) {\textbf{Interleaved}\\[-.5mm]ground on demand + search};
+  \draw[flow] (ng2)--(lz);
+\end{tikzpicture}\\[1.6mm]
+\textbf{Pro:} instantiates rules only when needed during search, avoiding heuristic blowup.\\[.8mm]
+\textbf{Con:} higher per-step search overhead than a mature ground-and-solve engine.}
+\end{column}
+\end{columns}\smallskip
+\keybox{\footnotesize\textbf{Goal of this thesis:} evaluate dynamic declarative heuristics \textbf{lazily during search inside clingo}, combining \texttt{clasp}'s search speed with lazy heuristic evaluation.}
+\end{frame}
+
+% -------------------------------------------------------------------------
+% Slide 3: One heuristic rule, two ways to use it
 % -------------------------------------------------------------------------
 \begin{frame}{One heuristic rule, two ways to use it}
 \aspbox{\#heuristic b(X) : item(X). [X,true]}\par\medskip
@@ -143,7 +175,7 @@
 \end{frame}
 
 % -------------------------------------------------------------------------
-% Slide 3: Problem
+% Slide 4: Problem — Why dynamic heuristics blow up: BSP
 % -------------------------------------------------------------------------
 \begin{frame}{Why dynamic heuristics blow up: BSP}
 \aspbox[\scriptsize]{\#heuristic b(X) : x(X), not c(X), S = \#sum\{Y : c(Y)\}, W = (n+1)*S + X. [W,true]}\par\smallskip
@@ -186,60 +218,61 @@ Step 4: \asp{b(1)}=26 beats \asp{c(1)}=21. Left: guards $0..5$ hold, so weight \
 \end{frame}
 
 % -------------------------------------------------------------------------
-% Slide 4: Solution
+% Slide 5: Second obstacle — Reading a partial assignment: two semantics
+% -------------------------------------------------------------------------
+\begin{frame}{Reading a partial assignment: two semantics}
+\noindent{\footnotesize A heuristic acts \emph{before} its atoms are decided, so it must read incomplete information. This affects only the heuristic conditions: the answer sets are unchanged.}\par\smallskip
+\centering\small
+\tablerules
+\begin{tabular}{@{}>{\columncolor{colshade}\raggedright\arraybackslash}p{4.1cm}V>{\raggedright\arraybackslash}p{4.5cm}V>{\columncolor{colshade}\raggedright\arraybackslash}p{4.5cm}@{}}
+\toprule
+\rule{0pt}{3.0ex} & \textbf{clingo-like} \textcolor{slate}{(wait)} & \accented{Alpha-like} \textcolor{slate}{(use what is known)}\\[1mm]\midrule
+\rule{0pt}{3.0ex}When does \asp{not a} hold? & only once \asp{a} is \emph{assigned false} & as long as \asp{a} is \emph{not true}\\[1.1mm]\midrule
+\rule{0pt}{3.0ex}Value of \asp{\#sum\{Y : c(Y)\}} & only once \emph{every} \asp{c(Y)} is assigned & sum of the \asp{c(Y)} true \emph{so far}\\[1.1mm]\midrule
+\rule{0pt}{3.0ex}Empty \asp{\#max} \textcolor{slate}{(start of search)} & $-\infty$ (\asp{\#inf}) & \asp{0}\\[1.1mm]\bottomrule
+\end{tabular}
+\par\medskip\raggedright
+\keybox{\footnotesize\textbf{Same root cause: clingo-like waits for settled information.} On BSP, when \asp{b(X)} is still free, \asp{c(X)} is free too, so \asp{not c(X)} is not yet true and the sum is not final: the heuristic would fire only \emph{after} the choice it should guide.}
+\end{frame}
+
+% -------------------------------------------------------------------------
+% Slide 6: Solution — Lazy heuristic propagator in clingo
 % -------------------------------------------------------------------------
 \begin{frame}{Lazy heuristic propagator in clingo}
+\noindent{\footnotesize Directives are encoded as \textbf{facts} so the grounder ignores them; our custom \texttt{Heuristic} propagator parses them in \texttt{init} into hash maps and aggregate/weight ASTs.}\par\smallskip
 \centering
 \begin{tikzpicture}[font=\footnotesize]
-\node[box,fill=mist,minimum height=2.3cm,minimum width=1.6cm] (solver) at (0,-0.85) {\textbf{clingo}};
-\node[box,minimum width=1.3cm,align=center] (init) at (-3.3,-0.85) {\texttt{init}\\[-.5mm]{\scriptsize read templates,}\\[-.8mm]{\scriptsize index candidates}};
+\node[box,fill=mist,minimum height=1.9cm,minimum width=1.6cm] (solver) at (0,-0.7) {\textbf{clingo}};
+\node[box,minimum width=1.4cm,align=center] (init) at (-3.5,-0.7) {\texttt{\textbf{init}}\\[-.5mm]{\scriptsize parse facts, build}\\[-.8mm]{\scriptsize maps \& ASTs}};
 \draw[flow] (init)--(solver);
 \foreach \y/\name/\event in {
-  0/propagate/a literal is assigned,
-  -0.85/decide/clingo needs a choice,
-  -1.7/undo/backtracking}{
+  0/propagate/a watched literal is assigned,
+  -0.7/decide/clingo needs a choice,
+  -1.4/undo/backtracking}{
   \coordinate (s\name) at (solver.east |- 0,\y);
-  \node[box,minimum width=2.4cm,minimum height=6mm] (c\name) at (5.6,\y) {\texttt{\textbf{\name}}};
-  \draw[flow] ([yshift=1.2mm]s\name)--node[above,font=\scriptsize]{\event}([yshift=1.2mm]c\name.west);
-  \draw[flow] ([yshift=-1.2mm]c\name.west)--([yshift=-1.2mm]s\name);
+  \node[box,minimum width=2.4cm,minimum height=5.0mm] (c\name) at (5.6,\y) {\texttt{\textbf{\name}}};
+  \draw[flow] ([yshift=1.0mm]s\name)--node[above,font=\scriptsize]{\event}([yshift=1.0mm]c\name.west);
+  \draw[flow] ([yshift=-1.0mm]c\name.west)--([yshift=-1.0mm]s\name);
 }
 \end{tikzpicture}
-\par\medskip
+\par\smallskip
 \begin{columns}[T,onlytextwidth]
 \begin{column}{.485\textwidth}
-\card[2.6cm]{\accented{Native C++ backend}\par{\footnotesize\color{slate}work is done while propagating}}{%
-\textbf{\texttt{propagate}}: update aggregates incrementally, keep candidates \emph{sorted by weight}.\\[.4mm]
-\textbf{\texttt{decide}}: take the top of the set ($\sim10^{-4}$ ms).\\[.4mm]
-\textbf{\texttt{undo}}: subtract the values, restore the ranking.}
+\card[2.25cm]{\accented{Native C++ backend}\par{\footnotesize\color{slate}work is done while propagating}}{%
+\textbf{\texttt{propagate}}: update aggregates on the fly, keep candidates \emph{sorted by weight}.\\[.4mm]
+\textbf{\texttt{decide}}: pick top free candidate (\mbox{$\sim10^{-4}$\,ms}).\\[.4mm]
+\textbf{\texttt{undo}}: subtract values, restore ranking.}
 \end{column}
 \begin{column}{.485\textwidth}
-\card[2.6cm]{\accented{Embedded SWI-Prolog backend}\par{\footnotesize\color{slate}work is done when deciding}}{%
-\textbf{\texttt{propagate}/\texttt{undo}}: only record which atoms are true/false/free (read by Prolog via \texttt{true\_atom/1}).\\[.4mm]
-\textbf{\texttt{decide}}: run the heuristic \emph{query} from scratch, pick the best answer (0.5--70 ms).}
+\card[2.25cm]{\accented{Embedded SWI-Prolog backend}\par{\footnotesize\color{slate}query-based (Comploi-Taupe et al.)}}{%
+\textbf{\texttt{propagate}/\texttt{undo}}: record true/false/free atoms (read in place via \texttt{true\_atom/1}).\\[.4mm]
+\textbf{\texttt{decide}}: run the Prolog \emph{query} from scratch, pick best answer (\mbox{0.5--70\,ms}).}
 \end{column}
 \end{columns}
 \end{frame}
 
 % -------------------------------------------------------------------------
-% Slide 5: Semantics
-% -------------------------------------------------------------------------
-\begin{frame}{Reading a partial assignment: two semantics}
-{\small A heuristic acts \emph{before} its atoms are decided, so it must read incomplete information. This affects only the heuristic conditions: the answer sets are the same.}\par\medskip
-\centering\small
-\tablerules
-\begin{tabular}{@{}>{\columncolor{colshade}\raggedright\arraybackslash}p{4.1cm}V>{\raggedright\arraybackslash}p{4.5cm}V>{\columncolor{colshade}\raggedright\arraybackslash}p{4.5cm}@{}}
-\toprule
-\rule{0pt}{3.2ex} & \textbf{clingo-like} \textcolor{slate}{(wait)} & \accented{Alpha-like} \textcolor{slate}{(use what is known)}\\[1mm]\midrule
-\rule{0pt}{3.2ex}When does \asp{not a} hold? & only once \asp{a} is \emph{assigned false} & as long as \asp{a} is \emph{not true}\\[1.2mm]\midrule
-\rule{0pt}{3.2ex}Value of \asp{\#sum\{Y : c(Y)\}} & only once \emph{every} \asp{c(Y)} is assigned & sum of the \asp{c(Y)} true \emph{so far}\\[1.2mm]\midrule
-\rule{0pt}{3.2ex}Empty \asp{\#max} \textcolor{slate}{(start of search)} & $-\infty$ (\asp{\#inf}) & \asp{0}\\[1.2mm]\bottomrule
-\end{tabular}
-\par\bigskip\raggedright
-\keybox{\textbf{Same root cause: clingo-like waits for settled information.} On BSP, when \asp{b(X)} is still free, \asp{c(X)} is free too, so \asp{not c(X)} is not yet true, and the sum is not final: the heuristic would fire only after the choice it should guide.}
-\end{frame}
-
-% -------------------------------------------------------------------------
-% Slide 6: Experimental design
+% Slide 7: Experimental design
 % -------------------------------------------------------------------------
 \begin{frame}{Experimental design: 4 variants, 3 families}
 \begin{columns}[T,onlytextwidth]
@@ -255,7 +288,7 @@ Step 4: \asp{b(1)}=26 beats \asp{c(1)}=21. Left: guards $0..5$ hold, so weight \
 \par\medskip
 {\small
 \textbf{Baseline:} \vgcn{} (same program, no heuristic)\\[1mm]
-\textbf{External ref.:} \valpha{} (lazy-grounding solver)\\[1mm]
+\textbf{External ref.:} \valpha{} (lazy-grounding solver, \texttt{qh})\\[1mm]
 \textbf{Budget:} 600 s, 30 GB per run (clingo 5.8.0)
 }
 \end{column}
@@ -274,18 +307,18 @@ Five priority levels guarded by \asp{not}; no dynamic aggregates; small program.
 \end{frame}
 
 % -------------------------------------------------------------------------
-% Slide 7: BSP Results
+% Slide 8: BSP Results
 % -------------------------------------------------------------------------
 \begin{frame}{BSP: 120 choices, 0 conflicts, 0.04 s solving}
 \begin{columns}[T,onlytextwidth]
-\begin{column}{.50\textwidth}
+\begin{column}{.49\textwidth}
 \centering
-\includegraphics[width=\linewidth,height=.54\paperheight,keepaspectratio]{figures/bsp_solving.pdf}
+\includegraphics[width=\linewidth,height=.49\paperheight,keepaspectratio]{figures/bsp_solving.pdf}
 \end{column}
-\begin{column}{.48\textwidth}
+\begin{column}{.49\textwidth}
 {\small\accented{BSP at $n=120$} (C++ backend)}\par\smallskip
 \scriptsize
-\renewcommand{\arraystretch}{1.25}
+\renewcommand{\arraystretch}{1.15}
 \begin{tabular}{@{}lrrr@{}}
 \toprule
 \textbf{Variant} & \textbf{Choices} & \textbf{Solve} & \textbf{Ground}\\\midrule
@@ -295,20 +328,20 @@ Five priority levels guarded by \asp{not}; no dynamic aggregates; small program.
 \vlc & 78,565 & 49.1 s & 166.3 s\\
 \rowcolor{mist}\vla & \accented{120} (0 confl.) & \accented{0.04 s} & 154.2 s\\\bottomrule
 \end{tabular}
-\par\medskip
-\begin{itemize}\setlength{\itemsep}{1mm}\footnotesize
-\item[\vgc] 1M directives that never fire: \textbf{worse than no heuristic}.
-\item[\vga] perfect up to $n=50$, then weights overflow clasp's 16 bits.
-\item[\vlc] never fires $\Rightarrow$ same search as \vgcn.
-\item[\vla] guides from the first decision.
+\par\smallskip
+\begin{itemize}\setlength{\itemsep}{0.6mm}\scriptsize
+\item \vgc: 1M directives that never fire: \textbf{worse than no heuristic}.
+\item \vga: perfect up to $n=50$, then weights overflow clasp's 16 bits.
+\item \vlc: never fires $\Rightarrow$ same search as \vgcn.
+\item \vla: guides from the first decision.
 \end{itemize}
 \end{column}
 \end{columns}\smallskip
-{\footnotesize Heuristic footprint \textbf{1,010,200 $\to$ 2} ($n=100$). What remains is base grounding (52.8\,M rules); with a compact constraint (\texttt{la\_co}) $n=120$ takes 0.006\,s.}
+\keybox{\footnotesize Heuristic footprint \textbf{1,010,200 $\to$ 2} ($n=100$). What remains is base grounding (52.8\,M rules); with a compact constraint (\texttt{la\_co}), $n=120$ takes \accented{0.006\,s}.}
 \end{frame}
 
 % -------------------------------------------------------------------------
-% Slide 8: PUP Results
+% Slide 9: PUP Results
 % -------------------------------------------------------------------------
 \begin{frame}{PUP: half the time and memory of ground heuristics}
 \centering
@@ -327,20 +360,20 @@ Why: 97.6\% of \vla's time is \emph{grounding the base program}; Alpha grounds r
 \end{frame}
 
 % -------------------------------------------------------------------------
-% Slide 9: HRP
+% Slide 10: HRP Results
 % -------------------------------------------------------------------------
 \begin{frame}{HRP: the semantics decides the search}
 \begin{columns}[T,onlytextwidth]
 \begin{column}{.50\textwidth}
 \centering
-\includegraphics[width=\linewidth,height=.64\paperheight,keepaspectratio]{figures/hrp_choices.pdf}
+\includegraphics[width=\linewidth,height=.63\paperheight,keepaspectratio]{figures/hrp_choices.pdf}
 \end{column}
 \begin{column}{.48\textwidth}\footnotesize
 \textbf{Heuristic:} 5 priority levels (reuse old layout $\to$ long items $\to$ short items $\to$ cabinets to rooms $\to$ rest false), conditions guarded by \asp{not}.\par\medskip
 \begin{itemize}\setlength{\itemsep}{1.2mm}
-\item[\vla] $\approx 6$ choices per person, 0 conflicts (122 at $N=20$).
-\item[\vgcn] 3,105 choices; \vgc{}: 2,397 (only its unconditional rules fire).
-\item[\vlc] guarded rules wait, unguarded ones fire first: \textbf{wrong order}. 66,717 choices at $N=14$, 14\,M at $N=16$, timeout after.
+\item \vla: $\approx 6$ choices per person, 0 conflicts (122 at $N=20$).
+\item \vgcn: 3,105 choices; \vgc: 2,397 (only unconditional rules fire).
+\item \vlc: guarded rules wait, unguarded ones fire first: \textbf{wrong order}. 66,717 choices at $N=14$, 14\,M at $N=16$, timeout after.
 \end{itemize}\medskip
 {\color{slate} Small program: all variants except \vlc{} finish in $<1$\,s, so here the gain is search quality, not time.}
 \end{column}
@@ -348,30 +381,30 @@ Why: 97.6\% of \vla's time is \emph{grounding the base program}; Alpha grounds r
 \end{frame}
 
 % -------------------------------------------------------------------------
-% Slide 10: Findings
+% Slide 11: Native C++ vs. Embedded SWI-Prolog
 % -------------------------------------------------------------------------
-\begin{frame}{Main findings}
-\begin{columns}[T,onlytextwidth]
-\begin{column}{.485\textwidth}
-\card[4.3cm]{\accented{1. Ground vs.\ lazy evaluation}}{%
-Pays off when the heuristic depends on the \textbf{solver's current state} (aggregates over atoms still being guessed).\\[1mm]
-Ground-and-solve needs one directive per reachable value; lazy computes it on the fly.\\[1mm]
-\textbf{BSP:} 1,010,200 $\to$ 2 directives; solving 44.8 s $\to$ 0.04 s.\\
-\textbf{PUP:} same guidance as \vga{} at half the time and memory.}
-\end{column}
-\begin{column}{.485\textwidth}
-\card[4.3cm]{\accented{2. clingo-like vs.\ Alpha-like reading}}{%
-Heuristics decide atoms \textbf{not settled yet}; waiting for settled information makes them:\\[1mm]
-\textbf{inert}: never fire (BSP, PUP);\\[.6mm]
-\textbf{misleading}: fire in the wrong order (HRP, 66,717 vs.\ 86 choices).\\[1mm]
-The semantics is a design choice: these heuristics need the Alpha-like reading.}
-\end{column}
-\end{columns}\medskip
-\keybox{\small\textbf{Contribution:}\quad declarative dynamic heuristics evaluated on the live search state via clingo's public \texttt{Heuristic} interface (fast C++ and expressive Prolog backends).}
+\begin{frame}{Backend trade-off: native C++ vs.\ embedded SWI-Prolog}
+\centering\footnotesize
+\tablerules\setlength{\extrarowheight}{3pt}\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}>{\columncolor{colshade}}lV>{\raggedleft\arraybackslash}p{1.6cm}V>{\columncolor{colshade}\raggedleft\arraybackslash}p{1.95cm}V>{\raggedleft\arraybackslash}p{1.75cm}V>{\columncolor{colshade}\raggedleft\arraybackslash}p{2.05cm}V>{\raggedleft\arraybackslash}p{1.35cm}@{}}
+\toprule
+\rule{0pt}{3ex}\textbf{Instance (\vla)} & \textbf{C++ ms/dec} & \textbf{C++ time} & \textbf{Prolog ms/dec} & \textbf{Prolog time} & \textbf{Prop.\ share}\\[.8mm]\midrule
+\rule{0pt}{3ex}BSP $n=120$ \textcolor{slate}{(120)} & $0.9\cdot 10^{-4}$ & \accented{0.04 s} \textcolor{slate}{solve} & 0.45 & 0.10 s \textcolor{slate}{solve} & 0.03\%\\[.6mm]\midrule
+\rule{0pt}{3ex}PUP $N=200$ \textcolor{slate}{(272/249)} & $5.2\cdot 10^{-4}$ & \accented{227.1 s} \textcolor{slate}{total} & 13.09 & 235.1 s* \textcolor{slate}{total} & 1.7\%\\[.6mm]\midrule
+\rule{0pt}{3ex}HRP $N=20$ \textcolor{slate}{(122/106)} & $1.5\cdot 10^{-4}$ & \accented{0.51 s} \textcolor{slate}{total} & 71.93 & 8.08 s \textcolor{slate}{total} & \textbf{94.5\%}\\[.6mm]\bottomrule
+\end{tabular}
+\par\smallskip\raggedright
+{\scriptsize\color{slate} *clingo internal time; other total runtimes are external wall clock (\texttt{runlim}). Decide calls in parentheses; memory is virtually identical.}
+\par\smallskip
+\keybox{\footnotesize\textbf{Speed vs.\ expressiveness:}
+\begin{itemize}\setlength{\itemsep}{0.4mm}
+\item On \textbf{BSP} and \textbf{PUP}, few decisions are needed and base grounding dominates: Prolog stays close to C++ (aided by foreign predicates reading the trail in place, cutting PUP sync $27\times$).
+\item On \textbf{HRP}, the base program is tiny while non-ground joins enumerate 1,248 candidates/call: \textbf{C++ is $16\times$ faster}, whereas Prolog offers arbitrary relational queries with no DSL limits.
+\end{itemize}}
 \end{frame}
 
 % -------------------------------------------------------------------------
-% Slide 11: Comparison with Alpha
+% Slide 12: Comparison with Alpha
 % -------------------------------------------------------------------------
 \begin{frame}{Comparison with the lazy-grounding solver Alpha}
 \centering\footnotesize
@@ -389,7 +422,30 @@ The semantics is a design choice: these heuristics need the Alpha-like reading.}
 \end{frame}
 
 % -------------------------------------------------------------------------
-% Slide 12: Thank you
+% Slide 13: Main findings & Contribution
+% -------------------------------------------------------------------------
+\begin{frame}{Main findings}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.485\textwidth}
+\card[4.3cm]{\accented{1. Ground vs.\ lazy evaluation}}{%
+Pays off when the heuristic depends on the \textbf{solver's current state} (aggregates over atoms still being guessed).\\[1mm]
+Ground-and-solve needs one directive per reachable value; lazy computes it on the fly.\\[1mm]
+\textbf{BSP:} 1,010,200 $\to$ 2 directives; solving 44.8 s $\to$ 0.04 s.\\
+\textbf{PUP:} same guidance as \vga{} at half the time and memory.}
+\end{column}
+\begin{column}{.485\textwidth}
+\card[4.3cm]{\accented{2. Partial-assignment semantics}}{%
+Heuristics decide atoms \textbf{not settled yet}; waiting for settled information (clingo-like) makes them:\\[1mm]
+\textbf{inert}: never fire (BSP, PUP);\\[.6mm]
+\textbf{misleading}: fire in the wrong order (HRP, 66,717 vs.\ 86 choices).\\[1mm]
+The semantics is a design choice: these heuristics need the \accented{Alpha-like} reading.}
+\end{column}
+\end{columns}\medskip
+\keybox{\small\textbf{Contribution:}\quad declarative dynamic heuristics evaluated on the live search state via clingo's public \texttt{Heuristic} interface (fast C++ and expressive Prolog backends).}
+\end{frame}
+
+% -------------------------------------------------------------------------
+% Slide 14: Thank you
 % -------------------------------------------------------------------------
 \begin{frame}[plain]{}
 \begin{tikzpicture}[remember picture,overlay]
