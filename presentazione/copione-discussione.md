@@ -22,7 +22,8 @@ Per contesto, ASP permette di descrivere dichiarativamente le soluzioni di un pr
 A volte conosciamo già come risolvere un problema e vogliamo suggerire al motore l'ordine ottimale di esplorazione del search tree e lo facciamo usando le euristiche di dominio.
 Nei motori Ground and solve, come clingo, il grounder trasforma le regole in fatti proposizionali che vengono, poi, passati al solver. 
 
-Quando i pesi euristici dipendono da aggregati, può essere necessario enumerare moltissime istanze. Alpha istanzia invece le regole durante la ricerca, riducendo la materializzazione iniziale e aggiungendo lavoro nei passi di ricerca.
+Quando le euristiche dipendono da informazioni otten
+Alpha istanzia invece le regole durante la ricerca, riducendo la materializzazione iniziale e aggiungendo lavoro nei passi di ricerca.
 L’obiettivo della tesi è portare la valutazione dinamica delle euristiche dentro clingo, conservando il grounding ordinario del problema.
 
 **Nota.** Grounding significa produrre istanze delle regole senza variabili.
