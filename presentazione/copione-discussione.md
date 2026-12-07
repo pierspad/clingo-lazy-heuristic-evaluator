@@ -2,7 +2,7 @@
 
 9 slide principali + 9 di riserva, nello stesso ordine di `discussione.tex` e del PDF.
 
-**Parole del parlato:** 734. **Stima:** 5 min 26 s a 135 parole/min, 5 min 04 s a 145 parole/min. Il limite previsto resta di 7 minuti.
+**Parole del parlato:** 867. **Stima:** 6 min 25 s a 135 parole/min, 5 min 59 s a 145 parole/min. Il limite previsto resta di 7 minuti.
 
 Il conteggio riguarda soltanto i blocchi **Da dire**, escludendo note, fonti e riserve. La durata è una stima del parlato continuo: lasciare spazio alle pause e al puntamento delle figure durante la prova.
 
@@ -24,8 +24,8 @@ La tesi mantiene il titolo originale. Il componente usa un'interfaccia pubblica 
 
 **Da dire.**
 Per contesto, ASP è un linguaggio di modellazione che usa engine specializzati e che permette di descrivere dichiarativamente le soluzioni di un problema combinatorio. 
-Se conosciamo già un ordine più efficace di esplorazione del search tree per possiamo suggerirlo al motore mediante le euristiche di dominio.
-Esistono 2 tipi di motori, Ground and Solve, come clingo, e Lazy Ground, come alpha, l'engine da cui prende spunto questo lavoro.
+Se conosciamo già un ordine più efficace di esplorazione del search tree possiamo suggerirlo al motore mediante le euristiche di dominio.
+Qui confrontiamo due architetture: Ground and Solve, come clingo, e Lazy Grounding, come Alpha, da cui prende spunto questo lavoro.
 In clingo, il grounder istanzia il programma, poi il solver cerca gli answer set. 
 Questo rende la ricerca efficiente, ma se l'euristica dipende dallo stato di ricerca del solver, il grounder deve istanziare moltissime regole ground per prevedere tutte le casistiche, arrivando finanche a rallentare il problema rispetto a quello privo di euristiche.
 Alpha istanzia invece le regole necessarie man mano durante la ricerca, riducendo il costo iniziale e pagando un costo aggiuntivo nei passi di ricerca.
@@ -43,19 +43,22 @@ Tesi, capitoli 2-4. Registrazione in `clingo-native/libclingo/src/clingo_app.cc`
 ## 3. Leggere un assegnamento parziale
 
 **Da dire.**
-I due motori si comportano diversamente quando interpretano le euristiche, in generale clingo richiede che tutti i letterali negativi in un euristica siano falsi, al contrario la semantica di alpha si aspetta soltanto che quei letterali non siano assegnati a vero quindi la condizione vale anche quando un letterale è libero.
-Allo stesso modo in alpha la somma legge gli atomi veri finora e può attivarsi anche prima di averli assegnati tutti se, per esempio, si supera una soglia richiesta, mentre il binding clingo-like attende prima che tutti i letterali abbiano un valore vero o falso prima di valutare l'aggregato.
-
-La lettura Alpha-like rende invece disponibile la guida mentre la scelta è ancora aperta. 
-Questo cambia l'euristica, lasciando invariati i vincoli del problema.
+Un atomo libero non è né vero né falso. Nelle condizioni delle euristiche ground di clingo, not a è soddisfatto quando a è assegnato falso. La lettura Alpha-like accetta anche a libero, purché non sia vero.
+Sugli aggregati bisogna distinguere due cose: clingo può già stabilire una soglia su informazioni parziali. Il nostro binding lc adotta invece una politica conservativa e attende tutte le sorgenti assegnate; la legge quelle vere finora.
+Nel BSP, aspettare falsa la scelta complementare determina già il target. La lettura Alpha-like permette di guidarlo mentre è ancora libero. Cambia la guida, non i vincoli del problema.
 
 **Note.**
 - La riga della somma descrive la politica conservativa del binding nel valutatore `lc`. Clingo può stabilire alcuni limiti monotoni sugli aggregati anche prima di assegnare tutte le sorgenti. Non dire «clingo non può leggere nessun aggregato prima dell'assegnamento totale».
-- Il massimo vuoto è `#inf` in clingo e 0 nel riferimento e nei wrapper adottati per la suite. Gli encoding usano dove necessario un elemento 0 esplicito, su domini non negativi.
+- **Negazione: comportamento originale verificato.** `HeuristicStatement::output` passa al backend i letterali firmati della condizione; `DomainHeuristic::addDomAction` installa una watch sul letterale condizione e la modifica entra quando questo è vero. Per `not a`, è `a` a dover essere falso. Non serve che tutto il programma sia assegnato. Il predicato nativo `negative_literal_is_satisfied` implementa la stessa distinzione per la negazione.
+- **Binding e condizione su un aggregato sono diversi.** Gringo istanzia i valori possibili del peso e compila le relative condizioni. Non rivaluta un peso aritmetico variabile nella callback decisionale. Una soglia come `1 <= #sum{1:a; 2:b}` è già certamente vera con `a=true, b=free`. L'uguaglianza a un valore preciso richiede invece che quel valore sia determinato: con `a=true, b=free` la somma può essere 1 oppure 3. Zero, elementi duplicati o sorgenti irrilevanti sono esempi per cui non è corretto imporre una legge universale «ogni sorgente deve essere assegnata» al clingo originale.
+- **Il controllo di lc è una scelta implementativa conservativa.** `aggregate_sources_are_determined` rifiuta qualsiasi sorgente libera; `build_variable_environment` applica questo controllo prima di leggere il valore. È più restrittivo di una gestione generale dei bound del solver. Questo non prova un bug, ma limita l'equivalenza fra lc e qualunque possibile direttiva ground. I risultati confrontano queste implementazioni, non dimostrano che clingo non sappia propagare aggregati parziali.
+- **Massimo vuoto: correzione della vecchia slide.** Il `#max{}` ASP nativo vale `#inf`, elemento simbolico inferiore a ogni numero, non 0. `getNeutral(MAX)` nel sorgente originale restituisce `Symbol::createInf()`. Il `MaxState` del DSL restituisce invece 0 quando la mappa è vuota: questo vale anche per lc, perché la classe è condivisa e non legge la semantica. Il wrapper Prolog `dyn_max` usa analogamente 0 quando `aggregate_all(max(...))` non trova soluzioni. Non presentare quindi la coppia #inf/0 come una differenza universale fra lc e la.
+- **Esempio concreto del massimo.** Con nessun valore attivo, `M = #max{}` dà `M=#inf`; se la stessa regola richiede `W=M+1`, l'operazione non è definita e non genera quella istanza. Con la convenzione del DSL, M vale 0 e W può valere 1. Se arriva un valore 4, il massimo diventa 4; dopo averlo annullato torna vuoto. Nel PUP ground si usa già `#max{0; N: ...}` per ottenere un numero anche nel caso vuoto. Aggiungere 0 preserva il massimo dei valori non negativi, ma lo modifica se tutti i valori reali sono negativi.
+- **Inerte / fuorviante: termini sostituiti sulle slide.** In BSP e PUP, lc non ha proposte applicabili per target ancora liberi nei punti decisionali, e il solver prosegue con la propria euristica. In HRP alcune regole di livello inferiore sono applicabili quando quelle preferite, con guardie negative, non lo sono ancora: il propagatore può quindi guidare attivamente nella sequenza sbagliata per l'intento della guida. Nessuna regola logica diventa scorretta e nessuna soluzione viene esclusa per questo.
 - `check` non è ridefinita nei propagatori: nessuna ulteriore verifica dei modelli viene delegata a questa callback.
 
 **Fonti.**
-Tesi, metodologia e implementazione; `negative_literal_is_satisfied` e `aggregate_sources_are_determined` nel backend nativo; `alpha_not/1`, `clingo_not/1` e guardie degli encoding Prolog.
+Clingo 5.8.0 originale: `tmp/analisi-tesi/clingo-5.8.0/clasp/src/heuristics.cpp` (`addDomAction`, `propagate`), `libgringo/src/output/statements.cc` (`HeuristicStatement::output`), `libgringo/gringo/output/aggregates.hh` (`getNeutral`). I due file `.cpp/.cc` confrontati sono identici a quelli nel fork. DSL: `clingo-native/libclingo/clingo/heuristic_aggregate.hh` (`MaxState`). Tesi, metodologia e implementazione; `negative_literal_is_satisfied` e `aggregate_sources_are_determined` nel backend nativo; `alpha_not/1`, `clingo_not/1` e guardie degli encoding Prolog.
 
 ---
 
@@ -63,7 +66,7 @@ Tesi, metodologia e implementazione; `negative_literal_is_satisfied` e `aggregat
 
 **Da dire.**
 Il propagatore usa l'interfaccia pubblica Heuristic. 
-Le euristiche per il propagatore arrivano come stringhe dentro fatti ground per non essere interpretate da gringo. 
+Le euristiche arrivano come descrizioni dentro fatti ground: termini strutturati nel C++, stringhe contenenti clausole nel Prolog. Gringo li conserva come dati.
 Init costruisce le strutture e collega gli atomi ai letterali del solver.
 
 Nel backend C++:
@@ -130,6 +133,7 @@ Il programma base è piccolo: il risultato mostra quindi la qualità delle decis
 
 **Note.**
 - Evitare «HRP non genera istanze ground»: ne genera comunque per target e sostituzioni. Manca l'espansione del dominio dei valori degli aggregati euristici, che era il fenomeno centrale nel BSP/PUP.
+- Esempio del motivo del ritardo: le regole preferite di collocamento richiedono `not fullCabinet(C)` e `not assignedThing(T)` (precompilate nel DSL come guardie sulla tupla). Se questi atomi sono liberi, lc non accetta le guardie; la sì. Le regole residue con modificatore false e peso 1 non hanno queste guardie e possono intervenire prima. Il livello di riuso legacy, invece, è privo di tali guardie: non dire che tutti i livelli alti sono bloccati.
 - `lc` arriva a circa 14,2 milioni di scelte a N=16 e va in timeout da N=18 sul C++.
 - I numeri 3.105 e 2.397 del baseline e di `gc` sono a N=20. Il confronto 66.717 vs 86 è a N=14: non mescolare le dimensioni.
 - La configurazione è ammissibile, senza una prova di ottimo di riconfigurazione: la preferenza di riuso è euristica.
@@ -143,17 +147,19 @@ XML, HRP nativo, varianti `la/lc/gc/gc_noheur`; encoding `test_folder/encodings-
 ## 7. Backend e confronto con Alpha
 
 **Da dire.**
-Su BSP e PUP, C++ e Prolog hanno tempi totali vicini perché domina il grounding. Su HRP emerge il costo delle query: il C++ impiega circa mezzo secondo contro otto secondi di Prolog.
-Alpha rimane più veloce su BSP standard e PUP. Le euristiche lazy eliminano l'espansione euristica, mentre il programma base continua a pesare in clingo.
-Il BSP compatto mostra quanto conti la formulazione dei vincoli. Su HRP, dove il grounding è piccolo, clingo è più veloce delle configurazioni Alpha provate.
+Qui confrontiamo anche clingo senza euristiche, sulle stesse istanze.
+Nel BSP la ricerca diventa molto più economica, ma rimane il costo del grounding base: a centoventi passiamo da circa 206 a 154 secondi, mentre Alpha impiega 1,63 secondi.
+Nel PUP il vantaggio rispetto alla baseline è la dimensione raggiunta: da ottanta a duecento. Anche Alpha arriva a duecento ed è più veloce.
+Su HRP la guida riduce le scelte, ma la baseline è già molto rapida e resta più veloce nel totale. Il backend C++ supera invece entrambe le configurazioni Alpha mostrate. Il Prolog costa di più perché rivaluta le query a ogni decisione.
 
 **Note.**
 - Tutte le celle di tempo della slide usano ora il campo `time` dell'XML, da runlim. Eliminata la precedente nota che mescolava timer interni ed esterni.
-- BSP n=120: C++ 154,48 s, Prolog 163,33 s, Alpha Qh 1,63 s.
-- BSP compatto n=200: C++ 0,15 s, Prolog 0,25 s. Alpha 4,21 s usa il proprio encoding originale: la riformulazione compatta riguarda clingo, non entrambi i sistemi.
+- BSP n=120: baseline 206,31 s, C++ la 154,48 s, Prolog la 163,33 s, Alpha Qh 1,63 s. Massima dimensione risolta: baseline 150, gc 130, la C++ 160, la Prolog 150, Alpha Qh 200. La tabella usa tempi totali esterni omogenei, anche senza una didascalia visibile sul timer.
+- La riga BSP compatto è rimossa dalla tabella: non ci sono misure di Alpha sul medesimo encoding compatto. I risultati compatti restano una verifica separata del costo della formulazione di clingo, non una vittoria controllata su Alpha.
 - PUP N=200: Prolog 237,47 s esterni, non 235,073 s interni. Memoria simile a circa 12,7 GB per clingo nativo e 12,8 GB per Alpha: non una vittoria di memoria statisticamente provata.
-- HRP N=20: C++ 0,51 s, Prolog 8,11 s. Rapporto circa 15,9 sui due timer esterni. Alpha Qh 15,33 s e Alpha dom 1,79 s.
+- HRP N=20: baseline 0,25 s e 3.105 scelte; gc 0,45 s e 2.397 scelte; la C++ 0,51 s e 122 scelte; la Prolog 8,11 s e 106 scelte. Alpha Qh 15,33 s, Alpha dom 1,79 s. La riduzione delle scelte non migliora qui il tempo totale rispetto alla baseline: i costi fissi e della guida pesano su una ricerca già piccola. Sono singole misure, senza stima della variabilità.
 - Le osservazioni riguardano famiglie e configurazioni provate. Non implicano che un'architettura vinca sempre appena il grounding è piccolo o grande.
+- PUP: la baseline risolve N=20..80 (4/10), gc N=20..60 (3/10); entrambi vanno in timeout su ogni caso più grande della suite. la C++, la Prolog e Alpha Qh risolvono tutti i 10 casi fino a 200. A N=200 il timeout baseline osserva 9.736 MB e quello gc 21.104 MB, ma confrontare la memoria di run interrotte con una run completata non prova da solo un risparmio a parità di lavoro. Il confronto di memoria completato pertinente è ga vs la: 25.034 vs 12.955 MB.
 - Per il ruolo delle euristiche dentro Alpha e i casi risolti usare **B8**.
 
 **Fonti.**
@@ -164,9 +170,9 @@ XML, campi `time` e `mem`, righe `la`, `la_co`, `alpha` e `alpha_dom`. L'etichet
 ## 8. Risultati principali
 
 **Da dire.**
-Il lavoro separa due aspetti. La rappresentazione lazy evita di materializzare le euristiche sui possibili valori dinamici e riduce sensibilmente il costo nei casi studiati.
-La lettura dell'assegnamento parziale determina invece se quella guida sia disponibile al momento giusto. Per queste euristiche, progettate per Alpha, la lettura Alpha-like è essenziale.
-Il contributo è un propagatore sull'interfaccia pubblica di clingo, con un backend incrementale nativo e un backend Prolog più espressivo.
+I risultati mostrano due contributi. Il primo è evitare l'espansione dei valori euristici: nel BSP bastano due template, e nel PUP raggiungiamo istanze che la baseline non risolve nel budget.
+Il secondo è rendere disponibile la guida nel momento utile. Nel BSP e nel PUP lc non produce candidati applicabili; su HRP alcune guardie arrivano tardi e lasciano agire prima livelli inferiori.
+Il limite resta il grounding base. Migliorare la guida e ridurre le scelte non garantisce sempre un tempo totale minore.
 
 **Note.**
 - Dire «template», non «due direttive native», quando si parla del lato lazy.
@@ -261,13 +267,13 @@ Nella verifica locale del 6 dicembre, i test nativi e i controlli funzionali deg
 
 | Slide | Parole |
 | --- | ---: |
-| 1 | 26 |
-| 2 | 94 |
-| 3 | 94 |
-| 4 | 106 |
-| 5 | 136 |
-| 6 | 103 |
-| 7 | 95 |
-| 8 | 71 |
+| 1 | 28 |
+| 2 | 161 |
+| 3 | 102 |
+| 4 | 119 |
+| 5 | 160 |
+| 6 | 101 |
+| 7 | 105 |
+| 8 | 82 |
 | 9 | 9 |
-| **Totale** | **734** |
+| **Totale** | **867** |
