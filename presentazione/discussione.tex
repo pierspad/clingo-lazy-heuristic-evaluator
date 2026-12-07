@@ -160,26 +160,27 @@
 % -------------------------------------------------------------------------
 % Slide 4: Second obstacle — Reading a partial assignment: two semantics
 % -------------------------------------------------------------------------
-\begin{frame}{Why Alpha-like negation helps BSP and PUP}
-\noindent{\footnotesize \vgc{} and \vla{} keep the same problem constraints, but read heuristic guards differently.}\par\medskip
-\centering\small\tablerules
+\begin{frame}[t]{Heuristic guards and dynamic aggregate values}
+\vspace{1mm}
+\centering\footnotesize\tablerules
 \begin{tabular}{>{\raggedright\arraybackslash}p{3.0cm}V>{\raggedright\arraybackslash}p{4.8cm}V>{\raggedright\arraybackslash}p{4.8cm}}
 \toprule
-\textbf{Heuristic guard} & \vgc{}: \textbf{native clingo} & \vla{}: \accented{Alpha-like}\\[2mm]\midrule
-\rule{0pt}{3.2ex}\asp{not a} & satisfied when \asp{a} is assigned false & satisfied when \asp{a} is false \emph{or free}\\[2mm]\bottomrule
-\end{tabular}\par\medskip
+\textbf{Heuristic body} & \vgc{}: \textbf{native clingo} & \vla{}: \accented{Alpha-like}\\[1.5mm]\midrule
+\rule{0pt}{3.0ex}\asp{not a} & satisfied when \asp{a} is assigned false & satisfied when \asp{a} is false \emph{or free}\\[1.5mm]\midrule
+\rowcolor{colshade}\rule{0pt}{3.0ex}Sum / max value\newline\asp{S = \#sum\{Y:c(Y)\}} & fixed candidate $S$ and weight; activate when the equality is established & read the current aggregate over true atoms; update $S$ and the weight during search\\[1.5mm]\bottomrule
+\end{tabular}\par\vspace{4mm}
 \begin{columns}[T,onlytextwidth]
 \begin{column}{.485\textwidth}
-\card[3.2cm]{\strut\accented{BSP: complementary choices}}{%
-\parbox[t][2.05cm][t]{\linewidth}{\raggedright
-In \vgc, \asp{not c(X)} requires \asp{c(X)} false. The problem then fixes \asp{b(X)}: the target is already assigned.\par\smallskip
-\vla{} can guide while both atoms are free.}}
+\card[3.0cm]{\strut\accented{BSP: complementary choices}}{%
+\parbox[t][1.85cm][t]{\linewidth}{\raggedright
+In \vgc, \asp{not c(X)} requires \asp{c(X)} false. The problem then fixes \asp{b(X)}.\par\smallskip
+\vla{} guides the free target and ranks it using the opposite set's current sum.}}
 \end{column}
 \begin{column}{.485\textwidth}
-\card[3.2cm]{\strut\accented{PUP: placement choices}}{%
-\parbox[t][2.05cm][t]{\linewidth}{\raggedright
-The heuristic repeats the placement rule's negative guard. In \vgc, satisfying it already derives the target.\par\smallskip
-\vla{} can guide a placement before it is fixed.}}
+\card[3.0cm]{\strut\accented{PUP: placement choices}}{%
+\parbox[t][1.85cm][t]{\linewidth}{\raggedright
+The heuristic repeats the placement rule's negative guard: in \vgc, it already fixes the target.\par\smallskip
+\vla{} guides free placements with current counts and capacity weights.}}
 \end{column}
 \end{columns}
 \end{frame}
@@ -188,7 +189,7 @@ The heuristic repeats the placement rule's negative guard. In \vgc, satisfying i
 % Slide 5: Solution — Lazy heuristic propagator in clingo
 % -------------------------------------------------------------------------
 \begin{frame}{Lazy heuristic propagator in clingo}
-\noindent{\footnotesize Ground facts carry heuristic descriptions through gringo without expanding aggregate values. In \textcolor{cLC}{\texttt{init}}, the custom \textcolor{asp}{\texttt{Heuristic}} propagator builds its runtime structures.}\par\smallskip
+\noindent{\footnotesize Ground facts carry heuristic descriptions through gringo without expanding aggregate values.\\In \textcolor{cLC}{\texttt{init}}, the custom \textcolor{asp}{\texttt{Heuristic}} propagator builds its runtime structures.}\par\smallskip
 \centering
 \begin{tikzpicture}[font=\footnotesize]
 \node[box,fill=mist,minimum height=2.15cm,minimum width=1.6cm] (solver) at (0,-.8) {\textbf{clingo}};
@@ -198,22 +199,24 @@ The heuristic repeats the placement rule's negative guard. In \vgc, satisfying i
 0/propagate/a watched literal is assigned/cAlpha,
 -.8/decide/clingo needs a choice/cbDecide,
 -1.6/undo/backtracking/cGA}{
-\node[box,minimum width=2.4cm,minimum height=5mm] (c\name) at (5.6,\y) {\textcolor{\clr}{\texttt{\name}}};
+\node[box,minimum width=2.4cm,minimum height=5mm] (c\name) at (5.6,\y) {\strut\textcolor{\clr}{\texttt{\name}}};
 \draw[{Stealth}-{Stealth},thick,draw=slate] (solver.east |- c\name.west)--node[midway,above=1.2mm,font=\scriptsize,fill=white,inner sep=1pt]{\event}(c\name.west);
 }
 \end{tikzpicture}\par\smallskip
 \begin{columns}[T,onlytextwidth]
 \begin{column}{.485\textwidth}
 \card[2.5cm]{\strut\accented{C++ backend}}{%
-\textcolor{cAlpha}{\texttt{propagate}}: update aggregates and ranks.\\[.8mm]
-\textcolor{cbDecide}{\texttt{decide}}: return the best free target.\\[.8mm]
-\textcolor{cGA}{\texttt{undo}}: restore aggregates and ranks.}
+\renewcommand{\arraystretch}{1.25}\begin{tabular}{@{}l@{}}
+\textcolor{cAlpha}{\texttt{propagate}}: update aggregates and ranks.\\
+\textcolor{cbDecide}{\texttt{decide}}: return the best free target.\\
+\textcolor{cGA}{\texttt{undo}}: restore aggregates and ranks.\end{tabular}}
 \end{column}
 \begin{column}{.485\textwidth}
 \card[2.5cm]{\strut\accented{Embedded SWI-Prolog backend}}{%
-\textcolor{cAlpha}{\texttt{propagate}}: record assigned truth values.\\[.8mm]
-\textcolor{cbDecide}{\texttt{decide}}: query and rank free targets.\\[.8mm]
-\textcolor{cGA}{\texttt{undo}}: restore free atom state.}
+\renewcommand{\arraystretch}{1.25}\begin{tabular}{@{}l@{}}
+\textcolor{cAlpha}{\texttt{propagate}}: record assigned truth values.\\
+\textcolor{cbDecide}{\texttt{decide}}: query and rank free targets.\\
+\textcolor{cGA}{\texttt{undo}}: restore free atom state.\end{tabular}}
 \end{column}
 \end{columns}
 \end{frame}
@@ -221,7 +224,7 @@ The heuristic repeats the placement rule's negative guard. In \vgc, satisfying i
 % -------------------------------------------------------------------------
 % Slide 6: BSP Results
 % -------------------------------------------------------------------------
-\begin{frame}{BSP: 120 choices, 0 conflicts, 0.04 s solving}
+\begin{frame}{BSP: fast search, expensive base grounding}
 \noindent{\scriptsize\textbf{BSP:} split $\{1,\ldots,n\}$ into two sets; sums differ by at most one.\\\textbf{Variants:} \textbf{g}round/\textbf{l}azy $\times$ \textbf{c}lingo/\textbf{a}lpha (\vgc, \vga, \vlc, \vla); baseline \vgcn{} (no heur.). \textcolor{slate}{600\,s, 30\,GB, clingo 5.8.0.}}\par\vspace{.3mm}
 \begin{columns}[T,onlytextwidth]
 \begin{column}{.49\textwidth}
@@ -257,7 +260,7 @@ Base grounding: 52.8\,M rules; compact \texttt{la\_co}: \accented{0.006\,s}.}
 % -------------------------------------------------------------------------
 % Slide 7: HRP Results
 % -------------------------------------------------------------------------
-\begin{frame}{HRP: guidance with a small ground program}
+\begin{frame}{HRP: fewer choices, preparation still costs}
 \noindent{\footnotesize Reconfigure items, cabinets and rooms, with a preference for legacy reuse. The heuristic has \textbf{no dynamic aggregates}.}\par\smallskip
 \begin{columns}[T,onlytextwidth]
 \begin{column}{.50\textwidth}
@@ -274,26 +277,26 @@ Base grounding: 52.8\,M rules; compact \texttt{la\_co}: \accented{0.006\,s}.}
 \vgc{} retains unconditional directives, while negative guards block preferred placement rules. \vla{} can use those rules earlier.
 \end{column}
 \end{columns}\smallskip
-\keybox{\footnotesize The base grounding is small. Here the benefit is \textbf{fewer search decisions}; the baseline still has the lowest total time at $N=20$.}
+\keybox{\footnotesize At $N=20$, heuristic support and preparation outweigh the search saving: \textbf{122 choices do not beat the baseline time}.}
 \end{frame}
 
 % -------------------------------------------------------------------------
 % Slide 8: Backends and comparison with Alpha
 % -------------------------------------------------------------------------
-\begin{frame}{Comparison with baseline clingo and Alpha}
-\centering\footnotesize\tablerules\setlength{\tabcolsep}{4pt}\setlength{\extrarowheight}{5pt}
-\begin{tabular}{>{\raggedright\arraybackslash}p{2.3cm}V>{\raggedright\arraybackslash}p{2.4cm}V>{\raggedright\arraybackslash}p{2.4cm}V>{\raggedright\arraybackslash}p{2.4cm}V>{\raggedright\arraybackslash}p{2.9cm}}
+\begin{frame}{Clingo variants and Alpha}
+\centering\footnotesize\tablerules\setlength{\tabcolsep}{3pt}\setlength{\extrarowheight}{5pt}
+\begin{tabular}{>{\raggedright\arraybackslash}p{1.75cm}V>{\raggedright\arraybackslash}p{2.0cm}V>{\raggedright\arraybackslash}p{1.55cm}V>{\raggedright\arraybackslash}p{2.1cm}V>{\raggedright\arraybackslash}p{2.1cm}V>{\raggedright\arraybackslash}p{2.65cm}}
 \toprule
-\rowcolor{timeoutbg}\textbf{Instance} & \textbf{clingo}\newline\textbf{no heuristic} & \vgc{} & \vla{} \textbf{C++} & \valpha{} \textbf{Qh}\\[1mm]\midrule
-\textbf{BSP}\newline$n=120$ & 206.3 s & 473.0 s & \textbf{154.5 s} & \textcolor{green}{1.63 s}\\[1mm]\midrule
-\rowcolor{colshade}\textbf{PUP}\newline$N=200$ & \textcolor{conred}{timeout} & \textcolor{conred}{timeout} & \textbf{227.1 s}\newline12.7 GB & \textcolor{green}{50.9 s}\newline12.8 GB\\[1mm]\midrule
-\textbf{HRP}\newline$N=20$ & \textcolor{green}{0.25 s} & 0.45 s & \textbf{0.51 s} & 15.33 s\newline(\texttt{dom}: 1.79 s)\\[1mm]\bottomrule
+\rowcolor{timeoutbg}\textbf{Instance} & \textbf{clingo}\newline\textbf{no heuristic} & \vgc{} & \vla{} \textbf{C++} & \vla{} \textbf{Prolog} & \valpha{} \textbf{Qh}\\[1mm]\midrule
+\textbf{BSP}\newline$n=120$ & 206.3 s & 473.0 s & \textbf{154.5 s} & 163.3 s & \textcolor{green}{1.63 s}\\[1mm]\midrule
+\rowcolor{colshade}\textbf{PUP}\newline$N=200$ & \textcolor{conred}{timeout} & \textcolor{conred}{timeout} & \textbf{227.1 s}\newline12.7 GB & 237.5 s\newline12.6 GB & \textcolor{green}{50.9 s}\newline12.8 GB\\[1mm]\midrule
+\textbf{HRP}\newline$N=20$ & \textcolor{green}{0.25 s} & 0.45 s & \textbf{0.51 s} & 8.11 s & 15.33 s\newline(\texttt{dom}: 1.79 s)\\[1mm]\bottomrule
 \end{tabular}\par\medskip\raggedright
 \keybox{\footnotesize
 \begin{itemize}\setlength{\itemsep}{1mm}
-\item \textbf{BSP:} search becomes cheap, but base grounding still dominates. Largest solved $n$: baseline 150, \vgc{} 130, \vla{} C++ 160, Alpha 200.
-\item \textbf{PUP:} largest solved $N$: baseline 80, \vgc{} 60, \vla{} and Alpha 200.
-\item \textbf{HRP:} \vla{} reduces choices versus \vgc{}, but does not reduce total time at $N=20$. The baseline remains fastest.
+\item \textbf{BSP:} largest solved $n$: baseline 150, \vgc{} 130, \vla{} C++ 160, Prolog 150, Alpha 200. Base grounding dominates.
+\item \textbf{PUP:} largest solved $N$: baseline 80, \vgc{} 60, both \vla{} backends and Alpha 200.
+\item \textbf{HRP:} extra preparation outweighs the smaller search; Prolog's repeated queries add substantial cost.
 \end{itemize}}
 \end{frame}
 
@@ -301,24 +304,15 @@ Base grounding: 52.8\,M rules; compact \texttt{la\_co}: \accented{0.006\,s}.}
 % Slide 9: Main findings & Contribution
 % -------------------------------------------------------------------------
 \begin{frame}{Conclusions}
-\begin{columns}[T,onlytextwidth]
-\begin{column}{.485\textwidth}
-\card[4.3cm]{\strut\accented{Contribution}}{%
-\parbox[t][3.2cm][t]{\linewidth}{\raggedright
-The prototype evaluates declarative heuristics \textbf{during search inside clingo}; the base program is grounded normally.\\[1.8mm]
-\textbf{C++:} incremental aggregates and ranking.\\[1.2mm]
-\textbf{SWI-Prolog:} relational rules evaluated against the current solver state.}}
-\end{column}
-\begin{column}{.485\textwidth}
-\card[4.3cm]{\strut\accented{Evidence and limits}}{%
-\parbox[t][3.2cm][t]{\linewidth}{\raggedright
-\textbf{BSP:} over one million ground directives become two templates ($n=100$).\\[1.5mm]
-\textbf{PUP:} reach $N=200$, versus 80 without heuristics.\\[1.5mm]
-\textbf{Applicability matters:} the transferred heuristics must be applicable while targets are still free.}}
-\end{column}
-\end{columns}\medskip
-\keybox{\footnotesize\textbf{Overall performance still depends on the base encoding and evaluation cost.}\\
-Grounding dominates BSP/PUP; on HRP, fewer choices do not improve on baseline time.}
+\card[1.8cm]{\strut\accented{1. Compact heuristic descriptions inside clingo}}{%
+Guidance computed during search, with incremental C++ or relational SWI-Prolog.\\[.6mm]
+\textbf{BSP:} 1,010,200 ground directives become two templates ($n=100$).}\par\smallskip
+\card[1.8cm]{\strut\accented{2. Useful guidance on the studied encodings}}{%
+\textbf{PUP:} largest solved $N$ rises from 60 with \vgc{} to 200 with \vla{}.\\[.6mm]
+\textbf{HRP:} 2,397 choices with \vgc{} become 122 with \vla{} ($N=20$).}\par\smallskip
+\card[1.8cm]{\strut\accented{3. Total time depends on the remaining costs}}{%
+Base grounding dominates BSP/PUP; preparation can outweigh search savings on HRP.\\[.6mm]
+Prolog offers relational expressiveness at the cost of repeated query evaluation.}
 \end{frame}
 
 % -------------------------------------------------------------------------

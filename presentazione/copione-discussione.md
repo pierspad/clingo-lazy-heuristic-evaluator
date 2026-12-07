@@ -2,7 +2,7 @@
 
 9 slide principali + 10 riserve. Il confronto principale è gc / la; lc è un controllo secondario.
 
-**Parole del parlato:** 719. **Stima:** 5 min 20 s a 135 parole/min, 4 min 58 s a 145 parole/min, escluse le pause. Limite previsto: 7 minuti.
+**Parole del parlato:** 765. **Stima:** 5 min 40 s a 135 parole/min, 5 min 17 s a 145 parole/min, escluse le pause. Limite previsto: 7 minuti.
 
 Il testo da leggere è soltanto nei blocchi **Da dire**. Le note sono promemoria brevi.
 
@@ -27,14 +27,13 @@ L’obiettivo della tesi è portare la valutazione dinamica delle euristiche den
 
 ---
 
-## 3. Perché la negazione Alpha-like aiuta BSP e PUP
+## 3. Guardie e valori aggregati dinamici
 
 **Da dire.**
-Il confronto principale è fra gc, con direttive native di clingo, e la, con valutazione lazy e lettura Alpha-like.
-In gc, not a è soddisfatto quando a è assegnato falso. In la basta che a non sia vero: quindi la guardia vale anche se è libero.
-Nel BSP, quando c di X diventa falso, le regole del problema fissano già b di X. L’euristica arriva quindi troppo tardi per scegliere quel target.
-Nel PUP, l’euristica ripete la guardia negativa della regola che deriva il collocamento: soddisfarla determina già il target.
-La lettura Alpha-like permette invece di guidare queste scelte mentre sono ancora libere. Cambia la guida, non i vincoli del problema.
+In gc, not a richiede che a sia assegnato falso; in la vale anche quando è libero.
+Gli encoding Alpha originali usano uguale anche per gli aggregati, ma con un significato dinamico. In gc, invece, il grounder prepara direttive per valori candidati fissi.
+Se una somma ha contributi due e cinque, il primo vero e il secondo libero, il risultato definitivo può essere due oppure sette. La direttiva gc che richiede somma uguale a due non è ancora applicabile. La usa subito due come valore parziale e aggiorna il peso durante la ricerca.
+Nel BSP, soddisfare la guardia negativa di gc determina già il target. Nel PUP, l’euristica ripete la guardia della regola di collocamento. La lettura Alpha-like permette di intervenire prima e aggiornare poi i pesi.
 
 **Nota.** La politica più restrittiva di lc non è il motivo di questo blocco: lo conferma l’ablazione locale.
 
@@ -52,26 +51,25 @@ Il C++ mantiene i risultati incrementalmente; Prolog offre maggiore espressivit�
 
 ---
 
-## 5. Risultati BSP
+## 5. BSP: ricerca rapida e grounding costoso
 
 **Da dire.**
 Nel Balanced Sum Problem dividiamo i numeri fra due insiemi, con differenza delle somme al massimo uno. L’euristica preferisce il numero libero più grande nell’insieme più leggero.
 A n uguale a centoventi, gc richiede oltre duecentotrentamila scelte; la ne richiede centoventi, senza conflitti, e impiega quattro centesimi di secondo nella ricerca.
-La valuta e aggiorna i pesi usando le somme parziali. La simulazione ground ga ricostruisce questa guida fino a n uguale a cinquanta; poi i pesi saturano il campo a sedici bit di clasp.
+La valuta e aggiorna i pesi usando le somme parziali. La simulazione ground ga ricostruisce questa guida con molte direttive e guardie minore-uguale, fino a n uguale a cinquanta. Poi i pesi saturano il campo a sedici bit di clasp. La calcola invece il valore direttamente.
 Resta però il grounding del programma base: in la costa ancora circa centocinquantaquattro secondi. Una formulazione più compatta del vincolo riduce anche questo costo.
 
 **Nota.** 0,04 s è il solving; circa 154 s è il costo fuori dal solving, dominato dal grounding.
 
 ---
 
-## 6. HRP: guida con grounding piccolo
+## 6. HRP: meno scelte e costi di preparazione
 
 **Da dire.**
-Nel House Reconfiguration Problem riconfiguriamo oggetti, armadi e stanze, con una preferenza euristica per il riuso della configurazione precedente.
-L’euristica non contiene aggregati dinamici: qui osserviamo soprattutto l’effetto delle guardie negative.
-A venti persone, gc richiede duemilatrecentonovantasette scelte; la ne richiede centoventidue, senza conflitti.
-In gc, le guardie bloccano le regole preferite di collocamento mentre altre direttive restano attive. La lettura Alpha-like rende disponibili prima quelle regole.
-Il grounding è piccolo. La ricerca migliora, ma su questa istanza la baseline senza euristica resta più veloce nel tempo totale.
+Nel House Reconfiguration Problem riconfiguriamo oggetti, armadi e stanze, preferendo il riuso della configurazione precedente.
+L’euristica non contiene aggregati dinamici: qui osserviamo soprattutto le guardie negative.
+A venti persone, gc richiede duemilatrecentonovantasette scelte; la ne richiede centoventidue, senza conflitti. Le regole preferite di collocamento diventano disponibili prima con la lettura Alpha-like.
+Perché allora la baseline è più veloce? La ricerca scende da quattro a un centesimo di secondo, ma l’encoding la richiede più regole di supporto e preparazione: circa trecentosessantamila regole contro centoquarantaquattromila. Il risparmio nella ricerca non compensa quel costo aggiuntivo. Meno scelte non implica necessariamente meno tempo totale.
 
 **Nota.** lc resta un controllo secondario; il grafico principale confronta gc, la e baseline.
 
@@ -80,22 +78,21 @@ Il grounding è piccolo. La ricerca migliora, ma su questa istanza la baseline s
 ## 7. Confronto fra sistemi
 
 **Da dire.**
-La tabella confronta le stesse istanze e include clingo senza euristiche.
-Nel BSP gc impiega quattrocentosettantatré secondi, la circa centocinquantaquattro e Alpha un secondo e sessantatré. Il grounding base continua a pesare anche in la.
-Nel PUP, che assegna zone e sensori alle unità di controllo, la baseline arriva a ottanta e gc a sessanta; la e Alpha arrivano a duecento. Alpha è più veloce e la memoria osservata a duecento è simile.
-Su HRP, la baseline impiega un quarto di secondo e la circa mezzo secondo. Il C++ supera entrambe le configurazioni Alpha mostrate. Meno scelte non garantiscono quindi meno tempo totale.
+La tabella confronta le stesse istanze e include entrambi i backend la.
+Nel BSP gc impiega quattrocentosettantatré secondi, la C++ circa centocinquantaquattro e Alpha un secondo e sessantatré. Il grounding base continua a pesare anche in la.
+Nel PUP, che assegna zone e sensori alle unità di controllo, la baseline arriva a ottanta e gc a sessanta; entrambi i backend la e Alpha arrivano a duecento. Alpha è più veloce.
+Su HRP, la baseline impiega un quarto di secondo, la C++ circa mezzo secondo e Prolog otto secondi. Nel Prolog dominano le query ripetute; nel C++ è la preparazione a superare il piccolo risparmio nella ricerca.
 
-**Nota.** Verde = minimo per riga; grassetto = tempi la C++; timeout = limite raggiunto.
+**Nota.** I tempi totali sono esterni; preparazione è il costo interno fuori dal solving, non una misura esclusiva di gringo.
 
 ---
 
 ## 8. Conclusioni
 
 **Da dire.**
-Il contributo è valutare euristiche dichiarative durante la ricerca dentro clingo, con un backend incrementale C++ e uno relazionale Prolog.
-Nel BSP riduciamo oltre un milione di direttive a due template. Nel PUP raggiungiamo istanze che la baseline non risolve nel budget.
-Per queste euristiche, progettate per Alpha, leggere le condizioni mentre i target sono ancora liberi rende utile la guida.
-Il risultato complessivo dipende però dal programma base e dal costo di valutazione: le euristiche lazy eliminano un collo di bottiglia, non l’intero costo del grounding.
+Il lavoro dimostra che possiamo valutare euristiche dichiarative durante la ricerca dentro clingo, con descrizioni compatte e due backend.
+Nel BSP oltre un milione di direttive diventano due template. Nel PUP passiamo dalla dimensione sessanta raggiunta da gc a duecento con la. Su HRP riduciamo fortemente le scelte.
+Questi benefici non eliminano tutti i costi: in BSP e PUP resta il grounding base; su HRP la preparazione può superare il risparmio nella ricerca. Prolog offre maggiore espressività relazionale, pagando la rivalutazione delle query. Questo è il compromesso misurato dal lavoro.
 
 **Nota.** Future work è la prima riserva, dopo i ringraziamenti.
 
@@ -126,12 +123,14 @@ Grazie per l’attenzione, sono a disposizione per le domande.
 ## Tre risposte tecniche brevi
 
 - **lc replica perfettamente clingo?** No: il controllo su tutte le sorgenti è più restrittivo in generale. Per una somma basta che il valore sia determinato, non necessariamente ogni sorgente. In BSP/PUP la guardia complementare blocca comunque il target: l’ablazione su sei casi lascia zero candidati e gli stessi contatori.
+- **Il minore-uguale?** È nella simulazione ground ga; la nativa usa binding del DSL e la Prolog usa query. Non va sostituito automaticamente all’uguale del programma base.
 - **La somma parziale serve davvero?** Sì. A BSP n=50, ga_weak rimuove le guardie negative ma conserva l’uguaglianza: 10.885 scelte. ga simula anche il valore parziale e ne fa 50, come la. Questa verifica è distinta dal limite implementativo di lc.
 - **Massimo vuoto?** Il #max ASP nativo vuoto vale #inf; il DSL e il wrapper Prolog usano 0 nel caso vuoto, anche in lc. Non è una differenza universale fra i due motori.
 
 ## Fonti essenziali
 
 - Dati: `clingo_hpc_graphs/results.xml`; encoding correnti in `test_folder/encodings-native` e `encodings-prolog`.
+- Originali Alpha: `ALPHA/Evaluation/Motivating_Example/Balanced_Sum_Alpha.asp` e `ALPHA/Evaluation/PUP/encoding-alpha-prologheu-double.asp`.
 - Tesi: metodologia, implementazione e risultati; audit locale in `/home/ribben/Desktop/Thesis/tmp/audit-semantica-2026-12-07/`.
 - Implementazione: `heuristic_propagator.cc`, `heuristic_aggregate.hh` e `swi_prolog_heuristic_backend.cc`.
 
@@ -141,11 +140,11 @@ Grazie per l’attenzione, sono a disposizione per le domande.
 | --- | ---: |
 | 1 | 26 |
 | 2 | 88 |
-| 3 | 113 |
+| 3 | 128 |
 | 4 | 95 |
-| 5 | 109 |
-| 6 | 89 |
-| 7 | 103 |
-| 8 | 87 |
+| 5 | 122 |
+| 6 | 101 |
+| 7 | 106 |
+| 8 | 90 |
 | 9 | 9 |
-| **Totale** | **719** |
+| **Totale** | **765** |
