@@ -108,8 +108,9 @@ def main():
     ax.set_xlabel("BSP size n")
     ax.set_ylabel("Solving time (s)")
     ax.set_title("BSP: solving time (C++ backend)", loc="left", color="#173044")
-    ax.annotate("ga: timeout\nfrom n = 70", xy=(60, 136), xytext=(64, 88), fontsize=6,
-                color=STYLE["ga"]["color"], arrowprops=dict(arrowstyle="-", color="#8C564B", lw=0.6))
+    ax.annotate("ga: timeout\nfrom n = 70", xy=(60, 136), xytext=(72, 100), fontsize=6,
+                color="#394A58", bbox=dict(boxstyle="round,pad=0.3", fc="#E3E7EB", ec="none"),
+                arrowprops=dict(arrowstyle="-", color="#687783", lw=0.7))
     ax.annotate("gc: timeout\nfrom n = 140", xy=(130, 180), xytext=(134, 225), fontsize=6,
                 color=STYLE["gc"]["color"], arrowprops=dict(arrowstyle="-", color="#D62728", lw=0.6))
     ax.text(14, 24, "la: n choices, 0 conflicts", fontsize=6.3, color=STYLE["la"]["color"],
@@ -126,8 +127,9 @@ def main():
     draw(a2, agg, "PUP", pup, "mem", scale=1 / 1024)
     a2.set_title("Peak memory (RSS)", loc="left", color="#173044")
     a2.set_ylabel("Memory (GB)")
-    a2.axhline(30, color="#999", lw=0.8, ls="--")
-    a2.text(22, 30.6, "30 GB limit", fontsize=6, color="#777")
+    limit_gb = 30000 / 1024
+    a2.axhline(limit_gb, color="#999", lw=0.8, ls="--")
+    a2.text(22, limit_gb + 0.6, "30,000 MB limit", fontsize=6, color="#777")
     for a in (a1, a2):
         a.set_xlabel("PUP instance size N")
         a.set_xticks(range(20, 201, 30))
