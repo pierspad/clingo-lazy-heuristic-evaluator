@@ -113,7 +113,7 @@ Questa tabella raccoglie i tempi totali sulle stesse istanze e include entrambi 
 Su BSP e PUP, dove domina la preparazione, C++ e Prolog rimangono relativamente vicini. Su HRP il costo delle query ripetute emerge chiaramente: Prolog impiega otto secondi contro circa mezzo secondo del C++.
 Alpha resta più veloce su BSP e PUP, mentre su queste istanze HRP clingo è più rapido.
 
-**Nota.** I tempi totali sono esterni; preparazione è il costo interno fuori dal solving, non una misura esclusiva di gringo.
+**Nota.** Baseline = clingo senza euristiche di dominio. I colori dei nomi distinguono i sistemi; nei tempi, verde indica il minimo e grassetto il secondo minimo della riga. HRP: GC 0,45 s esterni contro LA C++ 0,51 s, ma i tempi interni sono 0,414 contro 0,406 s. LA risparmia 0,05 s nel solving e costa 0,042 s in più fuori dal solving. Non attribuire l’intero divario esterno al propagatore: una run e tempi brevi non dimostrano una superiorità stabile di GC.
 
 ---
 

@@ -22,6 +22,10 @@
 \definecolor{cLC}{HTML}{9467BD}
 \definecolor{cLA}{HTML}{1E9E50}
 \definecolor{cAlpha}{HTML}{1F5FBF}
+\definecolor{cBaselineText}{HTML}{946200}
+\newcommand{\cmpBase}{\textcolor{cBaselineText}{\textbf{clingo baseline}}}
+\newcommand{\cmpCpp}{\textcolor{green}{\textbf{\texttt{la} C++}}}
+\newcommand{\cmpProlog}{\textcolor{cbDecide}{\textbf{\texttt{la} Prolog}}}
 
 \setbeamercolor{normal text}{fg=ink,bg=white}
 \setbeamercolor{structure}{fg=green}
@@ -189,7 +193,7 @@
 % Slide 5: Solution — Lazy heuristic propagator in clingo
 % -------------------------------------------------------------------------
 \begin{frame}{Lazy heuristic propagator in clingo}
-\noindent{\footnotesize Ground facts carry heuristic descriptions through gringo without expanding aggregate values.\\In \textcolor{cLC}{\texttt{init}}, the custom \textcolor{asp}{\texttt{Heuristic}} propagator builds its runtime structures.}\par\smallskip
+\noindent{\footnotesize Heuristics are stored as terms (C++) or strings (Prolog) in facts that gringo treats as data.\\In \textcolor{cLC}{\texttt{init}}, the custom \textcolor{asp}{\texttt{Heuristic}} propagator builds its runtime structures.}\par\smallskip
 \centering
 \begin{tikzpicture}[font=\footnotesize]
 \node[box,fill=mist,minimum height=2.15cm,minimum width=1.6cm] (solver) at (0,-.8) {\textbf{clingo}};
@@ -229,7 +233,7 @@
 \begin{columns}[T,onlytextwidth]
 \begin{column}{.54\textwidth}
 \centering
-\includegraphics[width=\linewidth,height=.62\paperheight,keepaspectratio]{figures/bsp_solving.pdf}
+\includegraphics[width=\linewidth,height=.68\paperheight,keepaspectratio]{figures/bsp_solving.pdf}
 \end{column}
 \begin{column}{.44\textwidth}
 {\small\accented{At $n=120$} (C++ backend)}\par\smallskip
@@ -256,7 +260,7 @@
 \noindent{\footnotesize Assign zones and sensors to control units, respecting capacity and connection limits.}\par\medskip
 \begin{columns}[T,onlytextwidth]
 \begin{column}{.54\textwidth}\centering
-\includegraphics[width=\linewidth,height=.62\paperheight,keepaspectratio]{figures/pup_wall.pdf}
+\includegraphics[width=\linewidth,height=.68\paperheight,keepaspectratio]{figures/pup_wall.pdf}
 \end{column}
 \begin{column}{.44\textwidth}
 {\small\accented{At $N=200$} (C++ backend)}\par\smallskip
@@ -284,7 +288,7 @@ All 10 instances solved.}
 \noindent{\footnotesize Reconfigure items, cabinets and rooms with a preference for legacy reuse.}\par\medskip
 \begin{columns}[T,onlytextwidth]
 \begin{column}{.54\textwidth}\centering
-\includegraphics[width=\linewidth,height=.62\paperheight,keepaspectratio]{figures/hrp_choices.pdf}
+\includegraphics[width=\linewidth,height=.68\paperheight,keepaspectratio]{figures/hrp_choices.pdf}
 \end{column}
 \begin{column}{.44\textwidth}
 {\small\accented{At $N=20$}}\par\smallskip
@@ -310,18 +314,19 @@ Same $N=20$, two heuristic modes.}
 % -------------------------------------------------------------------------
 \begin{frame}{Clingo variants and Alpha}
 \centering\footnotesize\tablerules\setlength{\tabcolsep}{3pt}\setlength{\extrarowheight}{5pt}
-\begin{tabular}{>{\raggedright\arraybackslash}p{1.75cm}V>{\raggedright\arraybackslash}p{2.0cm}V>{\raggedright\arraybackslash}p{1.55cm}V>{\raggedright\arraybackslash}p{2.1cm}V>{\raggedright\arraybackslash}p{2.1cm}V>{\raggedright\arraybackslash}p{2.65cm}}
+\begin{tabular}{>{\raggedright\arraybackslash}p{1.6cm}V>{\raggedright\arraybackslash}p{2.6cm}V>{\raggedright\arraybackslash}p{1.25cm}V>{\raggedright\arraybackslash}p{1.95cm}V>{\raggedright\arraybackslash}p{1.95cm}V>{\raggedright\arraybackslash}p{2.55cm}}
 \toprule
-\rowcolor{timeoutbg}\textbf{Instance} & \textbf{clingo}\newline\textbf{no heuristic} & \vgc{} & \vla{} \textbf{C++} & \vla{} \textbf{Prolog} & \valpha{} \textbf{Qh}\\[1mm]\midrule
+\rowcolor{timeoutbg}\textbf{Instance} & \mbox{\cmpBase} & \vgc{} & \cmpCpp & \cmpProlog & \valpha{} \textbf{Qh}\\[1mm]\midrule
 \textbf{BSP}\newline$n=120$ & 206.3 s & 473.0 s & \textbf{154.5 s} & 163.3 s & \textcolor{green}{1.63 s}\\[1mm]\midrule
 \rowcolor{colshade}\textbf{PUP}\newline$N=200$ & \textcolor{conred}{timeout} & \textcolor{conred}{timeout} & \textbf{227.1 s}\newline12.7 GB & 237.5 s\newline12.6 GB & \textcolor{green}{50.9 s}\newline12.8 GB\\[1mm]\midrule
-\textbf{HRP}\newline$N=20$ & \textcolor{green}{0.25 s} & 0.45 s & \textbf{0.51 s} & 8.11 s & 15.33 s\newline(\texttt{dom}: 1.79 s)\\[1mm]\bottomrule
-\end{tabular}\par\medskip\raggedright
+\textbf{HRP}\newline$N=20$ & \textcolor{green}{0.25 s} & \textbf{0.45 s} & 0.51 s & 8.11 s & 15.33 s\newline(\texttt{dom}: 1.79 s)\\[1mm]\bottomrule
+\end{tabular}\par\smallskip\raggedright
+{\scriptsize Total time per row: \textcolor{green}{green = fastest}; \textbf{bold = second fastest}. Baseline: no domain heuristic.}\par\medskip
 \keybox{\footnotesize
 \begin{itemize}\setlength{\itemsep}{1mm}
-\item \textbf{BSP:} largest solved $n$: baseline 150, \vgc{} 130, \vla{} C++ 160, Prolog 150, Alpha 200. Base grounding dominates.
-\item \textbf{PUP:} largest solved $N$: baseline 80, \vgc{} 60, both \vla{} backends and Alpha 200.
-\item \textbf{HRP:} fewer choices do not lower total time; repeated queries dominate the Prolog backend.
+\item \textbf{BSP, max $n$:} \textcolor{cBaselineText}{baseline 150}, \vgc{} 130, \cmpCpp{} 160, \cmpProlog{} 150, \valpha{} 200.
+\item \textbf{PUP, max $N$:} \textcolor{cBaselineText}{baseline 80}, \vgc{} 60, \cmpCpp{}, \cmpProlog{} and \valpha{} 200.
+\item \textbf{HRP:} fewer choices with \cmpCpp{} do not lower total time; queries dominate \cmpProlog{}.
 \end{itemize}}
 \end{frame}
 
