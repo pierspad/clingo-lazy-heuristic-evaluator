@@ -62,10 +62,10 @@ plt.rcParams.update({
 
 STYLE = {
     "gc_noheur":  dict(label="gc_noheur (no heuristic)",   color="#E69F00", marker="X", ls=(0, (1, 1.4))),
-    "gc":         dict(label="gc (ground, clingo sem.)",   color="#D62728", marker="o", ls=(0, (5, 1.6))),
-    "ga":         dict(label="ga (ground, Alpha sem.)",    color="#8C564B", marker="^", ls=(0, (3, 1.2))),
-    "lc":         dict(label="lc (lazy, clingo sem.)",     color="#9467BD", marker="D", ls=(0, (6, 1.4, 1, 1.4))),
-    "la":         dict(label="la (lazy, Alpha sem.)",      color="#1E9E50", marker="s", ls="solid"),
+    "gc":         dict(label="gc (native ground)",   color="#D62728", marker="o", ls=(0, (5, 1.6))),
+    "ga":         dict(label="ga (ground simulation)",    color="#8C564B", marker="^", ls=(0, (3, 1.2))),
+    "lc":         dict(label="lc (lazy, conservative)",     color="#9467BD", marker="D", ls=(0, (6, 1.4, 1, 1.4))),
+    "la":         dict(label="la (lazy, Alpha-like)",      color="#1E9E50", marker="s", ls="solid"),
     "alpha":      dict(label="Alpha (qh)",                 color="#1F5FBF", marker="*", ls="solid"),
     "alpha_dom":  dict(label="Alpha (dom)",                color="#56B4E9", marker="p", ls=(0, (4, 1.4))),
 }
@@ -103,11 +103,11 @@ def main():
     agg = pr.aggregate(tidy, "hpc")
 
     # ---- Slide 7: BSP solving time ------------------------------------
-    fig, ax = plt.subplots(figsize=(3.55, 2.55))
+    fig, ax = plt.subplots(figsize=(4.15, 3.65))
     draw(ax, agg, "BSP", ["gc", "gc_noheur", "ga", "lc", "la"], "solving")
     ax.set_xlabel("BSP size n")
     ax.set_ylabel("Solving time (s)")
-    ax.set_title("BSP: solving time (C++ backend)", loc="left", color="#173044")
+    ax.set_title("C++ backend: solving time", loc="left", color="#173044")
     ax.annotate("ga: timeout\nfrom n = 70", xy=(60, 136), xytext=(72, 100), fontsize=6,
                 color="#394A58", bbox=dict(boxstyle="round,pad=0.3", fc="#E3E7EB", ec="none"),
                 arrowprops=dict(arrowstyle="-", color="#687783", lw=0.7))
@@ -117,6 +117,23 @@ def main():
             fontweight="bold")
     ax.legend(frameon=False, loc="upper left")
     save(fig, "bsp_solving.pdf")
+
+    # PUP main slide: clingo curves only; Alpha gets a separate reference card.
+    fig, ax = plt.subplots(figsize=(4.15, 3.65))
+    draw(ax, agg, "PUP", ["gc_noheur", "gc", "la"], "time")
+    ax.set_xlabel("PUP instance size N")
+    ax.set_ylabel("Total time (s)")
+    ax.set_title("C++ backend: total time", loc="left", color="#173044")
+    ax.set_ylim(-15, 675)
+    ax.set_xlim(15, 205)
+    ax.set_xticks(range(20, 201, 20))
+    for variant, first, text_xy in [("gc", 80, (23, 515)), ("gc_noheur", 100, (112, 565))]:
+        st = STYLE[variant]
+        ax.scatter([first], [600], color=st["color"], marker="^", s=30, zorder=6)
+        ax.annotate(f"{variant}: timeout\nfrom N = {first}", xy=(first, 600), xytext=text_xy,
+                    fontsize=7, color="#8F2D32", arrowprops=dict(arrowstyle="-", color="#516777", lw=.7))
+    ax.legend(frameon=False, loc="center left", bbox_to_anchor=(0, .59))
+    save(fig, "pup_wall.pdf")
 
     # ---- Slide 8: PUP wall time + peak memory -------------------------
     fig, (a1, a2) = plt.subplots(1, 2, figsize=(6.4, 2.35))
@@ -139,14 +156,14 @@ def main():
     save(fig, "pup_time_mem.pdf")
 
     # ---- Slide 9: HRP choices (log) -----------------------------------
-    fig, ax = plt.subplots(figsize=(3.45, 2.6))
+    fig, ax = plt.subplots(figsize=(4.15, 3.65))
     draw(ax, agg, "HRP", ["gc_noheur", "gc", "la"], "choices")
     ax.set_yscale("log")
     ax.yaxis.set_major_formatter(FuncFormatter(
         lambda v, _p: f"{v:,.0f}" if v < 1e6 else f"{v/1e6:.0f}M"))
     ax.set_xlabel("HRP instance size (persons N)")
     ax.set_ylabel("Solver choices (log scale)")
-    ax.set_title("HRP: choices to the first solution", loc="left", color="#173044")
+    ax.set_title("C++ backend: choices to first solution", loc="left", color="#173044")
     ax.set_xticks(range(2, 21, 2))
     ax.legend(frameon=False, loc="upper left")
     save(fig, "hrp_choices.pdf")

@@ -1,3 +1,3 @@
-# Numeri fisici del PDF, da 1 (non i numeri del footer delle riserve).
-# Include copertina e ringraziamenti. Aggiornare se cambia l'ordine del deck.
-1-9
+# Numeri fisici del PDF, da 1. Include copertina e ringraziamenti.
+# Aggiornare se cambia l’ordine del deck.
+1-10
