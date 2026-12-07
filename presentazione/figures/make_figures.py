@@ -140,7 +140,7 @@ def main():
 
     # ---- Slide 9: HRP choices (log) -----------------------------------
     fig, ax = plt.subplots(figsize=(3.45, 2.6))
-    draw(ax, agg, "HRP", ["lc", "gc_noheur", "gc", "ga", "la"], "choices")
+    draw(ax, agg, "HRP", ["gc_noheur", "gc", "la"], "choices")
     ax.set_yscale("log")
     ax.yaxis.set_major_formatter(FuncFormatter(
         lambda v, _p: f"{v:,.0f}" if v < 1e6 else f"{v/1e6:.0f}M"))

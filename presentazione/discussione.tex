@@ -9,6 +9,7 @@
 \definecolor{mist}{HTML}{E8F4F1}
 \definecolor{panelblue}{HTML}{EDF5FB}
 \definecolor{conred}{HTML}{8F2D32}
+\definecolor{cbDecide}{HTML}{6A3C91}
 \definecolor{slate}{HTML}{516777}
 \definecolor{asp}{HTML}{B84A14}
 \definecolor{aspbg}{HTML}{FDF4EE}
@@ -56,13 +57,13 @@
   \end{tikzpicture}}
 \newcommand{\card}[3][2.45cm]{%
   \noindent\begin{tikzpicture}
-    \node[fill=mist,rounded corners=2pt,inner xsep=3.5mm,inner ysep=2.4mm,
+    \node[fill=panelblue,rounded corners=2pt,inner xsep=3.5mm,inner ysep=2.4mm,
           text width=\dimexpr\linewidth-7mm\relax,minimum height=#1,
           anchor=north west,align=left] (c) {#2\\[1.2mm]{\footnotesize #3}};
   \end{tikzpicture}}
 \newcommand{\keybox}[1]{%
   \noindent\begin{tikzpicture}
-    \node[fill=mist,rounded corners=2pt,inner xsep=4mm,inner ysep=2.4mm,
+    \node[fill=panelblue,rounded corners=2pt,inner xsep=4mm,inner ysep=2.4mm,
           text width=\dimexpr\textwidth-8mm\relax,align=left] {#1};
   \end{tikzpicture}}
 % variant tokens coloured like the plots
@@ -159,16 +160,28 @@
 % -------------------------------------------------------------------------
 % Slide 4: Second obstacle — Reading a partial assignment: two semantics
 % -------------------------------------------------------------------------
-\begin{frame}{Reading a partial assignment: clingo and Alpha}
-\noindent{\footnotesize A heuristic guides the next choice while some atoms are still unassigned.}\par\medskip
+\begin{frame}{Why Alpha-like negation helps BSP and PUP}
+\noindent{\footnotesize \vgc{} and \vla{} keep the same problem constraints, but read heuristic guards differently.}\par\medskip
 \centering\small\tablerules
-\begin{tabular}{>{\raggedright\arraybackslash}p{3.8cm}V>{\raggedright\arraybackslash}p{4.4cm}V>{\raggedright\arraybackslash}p{4.4cm}}
+\begin{tabular}{>{\raggedright\arraybackslash}p{3.0cm}V>{\raggedright\arraybackslash}p{4.8cm}V>{\raggedright\arraybackslash}p{4.8cm}}
 \toprule
- & \textbf{clingo} & \accented{Alpha-like}\\[2mm]\midrule
-\rule{0pt}{3.2ex}Heuristic guard \asp{not a} & satisfied when \asp{a} is assigned false & satisfied when \asp{a} is false \emph{or free}\\[2mm]\midrule
-\rowcolor{colshade}\rule{0pt}{3.2ex}Aggregate equality\newline\asp{S = \#sum\{Y:c(Y)\}} & fixed candidate $S$; its equality to the sum must be established & bind $S$ to the sum of \asp{c(Y)} currently true\\[2mm]\bottomrule
-\end{tabular}\par\medskip\raggedright
-\keybox{\footnotesize\textbf{BSP example:} once \asp{c(X)} is false, the problem already fixes \asp{b(X)}. Reading \asp{not c(X)} as ``not true'' lets the heuristic guide the still-free target.}
+\textbf{Heuristic guard} & \vgc{}: \textbf{native clingo} & \vla{}: \accented{Alpha-like}\\[2mm]\midrule
+\rule{0pt}{3.2ex}\asp{not a} & satisfied when \asp{a} is assigned false & satisfied when \asp{a} is false \emph{or free}\\[2mm]\bottomrule
+\end{tabular}\par\medskip
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.485\textwidth}
+\card[3.2cm]{\strut\accented{BSP: complementary choices}}{%
+\parbox[t][2.05cm][t]{\linewidth}{\raggedright
+In \vgc, \asp{not c(X)} requires \asp{c(X)} false. The problem then fixes \asp{b(X)}: the target is already assigned.\par\smallskip
+\vla{} can guide while both atoms are free.}}
+\end{column}
+\begin{column}{.485\textwidth}
+\card[3.2cm]{\strut\accented{PUP: placement choices}}{%
+\parbox[t][2.05cm][t]{\linewidth}{\raggedright
+The heuristic repeats the placement rule's negative guard. In \vgc, satisfying it already derives the target.\par\smallskip
+\vla{} can guide a placement before it is fixed.}}
+\end{column}
+\end{columns}
 \end{frame}
 
 % -------------------------------------------------------------------------
@@ -183,7 +196,7 @@
 \draw[flow] (init)--(solver);
 \foreach \y/\name/\event/\clr in {
 0/propagate/a watched literal is assigned/cAlpha,
--.8/decide/clingo needs a choice/green,
+-.8/decide/clingo needs a choice/cbDecide,
 -1.6/undo/backtracking/cGA}{
 \node[box,minimum width=2.4cm,minimum height=5mm] (c\name) at (5.6,\y) {\textcolor{\clr}{\texttt{\name}}};
 \draw[{Stealth}-{Stealth},thick,draw=slate] (solver.east |- c\name.west)--node[midway,above=1.2mm,font=\scriptsize,fill=white,inner sep=1pt]{\event}(c\name.west);
@@ -193,13 +206,13 @@
 \begin{column}{.485\textwidth}
 \card[2.5cm]{\strut\accented{C++ backend}}{%
 \textcolor{cAlpha}{\texttt{propagate}}: update aggregates and ranks.\\[.8mm]
-\textcolor{green}{\texttt{decide}}: return the best free target.\\[.8mm]
+\textcolor{cbDecide}{\texttt{decide}}: return the best free target.\\[.8mm]
 \textcolor{cGA}{\texttt{undo}}: restore aggregates and ranks.}
 \end{column}
 \begin{column}{.485\textwidth}
 \card[2.5cm]{\strut\accented{Embedded SWI-Prolog backend}}{%
 \textcolor{cAlpha}{\texttt{propagate}}: record assigned truth values.\\[.8mm]
-\textcolor{green}{\texttt{decide}}: query and rank free targets.\\[.8mm]
+\textcolor{cbDecide}{\texttt{decide}}: query and rank free targets.\\[.8mm]
 \textcolor{cGA}{\texttt{undo}}: restore free atom state.}
 \end{column}
 \end{columns}
@@ -244,8 +257,8 @@ Base grounding: 52.8\,M rules; compact \texttt{la\_co}: \accented{0.006\,s}.}
 % -------------------------------------------------------------------------
 % Slide 7: HRP Results
 % -------------------------------------------------------------------------
-\begin{frame}{HRP: the semantics of negation changes the search}
-\noindent{\footnotesize The heuristic has \textbf{no dynamic aggregates}, so there are no aggregate values to unroll. This experiment exposes how the reading of \asp{not} affects guidance.}\par\smallskip
+\begin{frame}{HRP: guidance with a small ground program}
+\noindent{\footnotesize Reconfigure items, cabinets and rooms, with a preference for legacy reuse. The heuristic has \textbf{no dynamic aggregates}.}\par\smallskip
 \begin{columns}[T,onlytextwidth]
 \begin{column}{.50\textwidth}
 \centering
@@ -254,14 +267,14 @@ Base grounding: 52.8\,M rules; compact \texttt{la\_co}: \accented{0.006\,s}.}
 \begin{column}{.48\textwidth}\footnotesize
 \textbf{Heuristic:} five levels, from legacy reuse to setting remaining choices false. Placement levels carry \asp{not} guards.\par\medskip
 \begin{itemize}\setlength{\itemsep}{1mm}
-\item \vla: 122 choices, 0 conflicts at $N=20$.
-\item \vgcn: 3,105 choices; \vgc: 2,397 at the same size.
-\item \vlc: delayed guards let lower levels act first.\par
-\textbf{66,717 choices} at $N=14$ vs.\ \textbf{86} for \vla; 14\,M at $N=16$.
-\end{itemize}
+\item \vgc: 2,397 choices at $N=20$.
+\item \vla: 122 choices, 0 conflicts at the same size.
+\item No heuristic: 3,105 choices.
+\end{itemize}\smallskip
+\vgc{} retains unconditional directives, while negative guards block preferred placement rules. \vla{} can use those rules earlier.
 \end{column}
 \end{columns}\smallskip
-\keybox{\footnotesize The small base program keeps grounding inexpensive. The main effect here is \textbf{decision quality}: \vla{} uses negation on the partial assignment as the heuristic intends.}
+\keybox{\footnotesize The base grounding is small. Here the benefit is \textbf{fewer search decisions}; the baseline still has the lowest total time at $N=20$.}
 \end{frame}
 
 % -------------------------------------------------------------------------
@@ -271,16 +284,16 @@ Base grounding: 52.8\,M rules; compact \texttt{la\_co}: \accented{0.006\,s}.}
 \centering\footnotesize\tablerules\setlength{\tabcolsep}{4pt}\setlength{\extrarowheight}{5pt}
 \begin{tabular}{>{\raggedright\arraybackslash}p{2.3cm}V>{\raggedright\arraybackslash}p{2.4cm}V>{\raggedright\arraybackslash}p{2.4cm}V>{\raggedright\arraybackslash}p{2.4cm}V>{\raggedright\arraybackslash}p{2.9cm}}
 \toprule
-\rowcolor{timeoutbg}\textbf{Instance} & \textbf{clingo}\newline\textbf{no heuristic} & \vla{} \textbf{C++} & \vla{} \textbf{Prolog} & \valpha{} \textbf{Qh}\\[1mm]\midrule
-\textbf{BSP}\newline$n=120$ & 206.3 s & \textbf{154.5 s} & 163.3 s & \textcolor{green}{1.63 s}\\[1mm]\midrule
-\rowcolor{colshade}\textbf{PUP}\newline$N=200$ & \textcolor{conred}{timeout} & \textbf{227.1 s}\newline12.7 GB & 237.5 s\newline12.6 GB & \textcolor{green}{50.9 s}\newline12.8 GB\\[1mm]\midrule
-\textbf{HRP}\newline$N=20$ & \textcolor{green}{0.25 s} & \textbf{0.51 s} & 8.11 s & 15.33 s\newline(\texttt{dom}: 1.79 s)\\[1mm]\bottomrule
+\rowcolor{timeoutbg}\textbf{Instance} & \textbf{clingo}\newline\textbf{no heuristic} & \vgc{} & \vla{} \textbf{C++} & \valpha{} \textbf{Qh}\\[1mm]\midrule
+\textbf{BSP}\newline$n=120$ & 206.3 s & 473.0 s & \textbf{154.5 s} & \textcolor{green}{1.63 s}\\[1mm]\midrule
+\rowcolor{colshade}\textbf{PUP}\newline$N=200$ & \textcolor{conred}{timeout} & \textcolor{conred}{timeout} & \textbf{227.1 s}\newline12.7 GB & \textcolor{green}{50.9 s}\newline12.8 GB\\[1mm]\midrule
+\textbf{HRP}\newline$N=20$ & \textcolor{green}{0.25 s} & 0.45 s & \textbf{0.51 s} & 15.33 s\newline(\texttt{dom}: 1.79 s)\\[1mm]\bottomrule
 \end{tabular}\par\medskip\raggedright
 \keybox{\footnotesize
 \begin{itemize}\setlength{\itemsep}{1mm}
-\item \textbf{BSP:} search becomes cheap, but base grounding still dominates. Largest solved $n$: baseline 150, \vla{} C++ 160, Alpha 200.
+\item \textbf{BSP:} search becomes cheap, but base grounding still dominates. Largest solved $n$: baseline 150, \vgc{} 130, \vla{} C++ 160, Alpha 200.
 \item \textbf{PUP:} largest solved $N$: baseline 80, \vgc{} 60, \vla{} and Alpha 200.
-\item \textbf{HRP:} \vla{} reduces choices, but the tiny baseline is faster overall. Repeated queries make Prolog about $16\times$ slower than C++.
+\item \textbf{HRP:} \vla{} reduces choices versus \vgc{}, but does not reduce total time at $N=20$. The baseline remains fastest.
 \end{itemize}}
 \end{frame}
 
@@ -496,7 +509,7 @@ An assigned target cannot be the next decision, regardless of its heuristic weig
 \asp{b(1)} & free & 1\\
 \asp{b(2)} & free & 2\\
 \asp{c(1)} & free & 13\\
-\rowcolor{mist}\asp{c(2)} & \textbf{free} & \accented{14}\\
+\rowcolor{panelblue}\asp{c(2)} & \textbf{free} & \accented{14}\\
 \rowcolor{colshade}\asp{b(3)} & true, excluded & 3\\
 \rowcolor{colshade}\asp{c(3)} & false, excluded & 15\\\bottomrule
 \end{tabular}
