@@ -13,7 +13,7 @@ Palette delle varianti: `gc_noheur` arancione, `gc` rosso, `ga` marrone, `lc` vi
 ## 1. Titolo
 
 **Da dire.**
-Buongiorno, sono Pierpaolo Spadafora e vi presento il mio lavoro sulla valutazione lazy delle euristiche dichiarative in Answer Set Programming, attraverso un propagatore sviluppato per clingo.
+Buongiorno, sono Pierpaolo Spadafora e vi presento il mio lavoro di tesi sul design di un propagatore custom in clingo per la valutazione lazy delle euristiche di dominio.
 
 **Note.**
 La tesi mantiene il titolo originale. Il componente usa un'interfaccia pubblica già esistente: il contributo è l'implementazione e la valutazione, non l'invenzione dell'interfaccia `Heuristic`.
@@ -23,10 +23,13 @@ La tesi mantiene il titolo originale. Il componente usa un'interfaccia pubblica 
 ## 2. ASP, euristiche e architetture dei solver
 
 **Da dire.**
-ASP permette di descrivere dichiarativamente le soluzioni di un problema combinatorio. Le euristiche di dominio guidano la scelta dei rami da esplorare.
-Clingo prima istanzia il programma con gringo, poi cerca gli answer set con clasp. Questo rende la ricerca efficiente, ma le euristiche con pesi dipendenti da aggregati possono produrre moltissime istanze ground.
-Alpha istanzia invece le regole durante la ricerca, riducendo la materializzazione iniziale e pagando un costo aggiuntivo nei passi di ricerca.
-L'obiettivo della tesi è valutare le euristiche dinamiche durante la ricerca dentro clingo, conservando il grounding ordinario del problema.
+Per contesto, ASP è un linguaggio di modellazione che usa engine specializzati e che permette di descrivere dichiarativamente le soluzioni di un problema combinatorio. 
+Se conosciamo già un ordine più efficace di esplorazione del search tree per possiamo suggerirlo al motore mediante le euristiche di dominio.
+Esistono 2 tipi di motori, Ground and Solve, come clingo, e Lazy Ground, come alpha, l'engine da cui prende spunto questo lavoro.
+In clingo, il grounder istanzia il programma, poi il solver cerca gli answer set. 
+Questo rende la ricerca efficiente, ma se l'euristica dipende dallo stato di ricerca del solver, il grounder deve istanziare moltissime regole ground per prevedere tutte le casistiche, arrivando finanche a rallentare il problema rispetto a quello privo di euristiche.
+Alpha istanzia invece le regole necessarie man mano durante la ricerca, riducendo il costo iniziale e pagando un costo aggiuntivo nei passi di ricerca.
+L'obiettivo della tesi è valutare le euristiche dinamicamente durante la ricerca dentro clingo, conservando il grounding ordinario del problema.
 
 **Note.**
 - Le condizioni delle direttive ground di clingo cambiano già durante la ricerca. Il lavoro evita l'espansione preventiva del dominio dei valori euristici, non introduce per la prima volta condizioni dipendenti dallo stato.
@@ -40,9 +43,11 @@ Tesi, capitoli 2-4. Registrazione in `clingo-native/libclingo/src/clingo_app.cc`
 ## 3. Leggere un assegnamento parziale
 
 **Da dire.**
-La guida deve leggere informazioni ancora parziali. Nella lettura clingo-like, not a richiede che a sia assegnato falso. Nella lettura Alpha-like basta che a non sia vero, quindi la condizione vale anche quando è libero.
-Allo stesso modo, la somma dinamica legge gli atomi veri finora, mentre il binding clingo-like implementato attende tutte le sorgenti assegnate.
-Nel BSP provare falsa la scelta complementare determina già il target. La lettura Alpha-like rende invece disponibile la guida mentre la scelta è ancora aperta. Questo cambia l'euristica, lasciando invariati i vincoli del problema.
+I due motori si comportano diversamente quando interpretano le euristiche, in generale clingo richiede che tutti i letterali negativi in un euristica siano falsi, al contrario la semantica di alpha si aspetta soltanto che quei letterali non siano assegnati a vero quindi la condizione vale anche quando un letterale è libero.
+Allo stesso modo in alpha la somma legge gli atomi veri finora e può attivarsi anche prima di averli assegnati tutti se, per esempio, si supera una soglia richiesta, mentre il binding clingo-like attende prima che tutti i letterali abbiano un valore vero o falso prima di valutare l'aggregato.
+
+La lettura Alpha-like rende invece disponibile la guida mentre la scelta è ancora aperta. 
+Questo cambia l'euristica, lasciando invariati i vincoli del problema.
 
 **Note.**
 - La riga della somma descrive la politica conservativa del binding nel valutatore `lc`. Clingo può stabilire alcuni limiti monotoni sugli aggregati anche prima di assegnare tutte le sorgenti. Non dire «clingo non può leggere nessun aggregato prima dell'assegnamento totale».
@@ -57,10 +62,21 @@ Tesi, metodologia e implementazione; `negative_literal_is_satisfied` e `aggregat
 ## 4. Il propagatore e i due backend
 
 **Da dire.**
-Il propagatore usa l'interfaccia pubblica Heuristic. Le euristiche arrivano come descrizioni compatte dentro fatti ground. Init costruisce le strutture e collega gli atomi ai letterali del solver.
-Nel backend C++, propagate aggiorna gli aggregati e la classifica dei candidati. Undo ripristina lo stato quando il solver torna indietro. Decide legge il miglior candidato ancora libero.
-Nel backend SWI-Prolog, propagate e undo aggiornano uno store C++ dei valori di verità. Decide valuta regole relazionali su questo stato e sceglie la proposta migliore.
-Prolog offre un linguaggio più espressivo, ma rivaluta le query a ogni decisione. Se nessuna proposta è applicabile, il solver usa la propria euristica.
+Il propagatore usa l'interfaccia pubblica Heuristic. 
+Le euristiche per il propagatore arrivano come stringhe dentro fatti ground per non essere interpretate da gringo. 
+Init costruisce le strutture e collega gli atomi ai letterali del solver.
+
+Nel backend C++:
+Propagate aggiorna gli aggregati e la classifica dei candidati. 
+Undo ripristina lo stato quando il solver torna indietro. 
+Decide legge il miglior candidato ancora libero.
+
+Nel backend SWI-Prolog:
+Propagate e undo aggiornano uno store C++ dei valori di verità. 
+Decide valuta regole relazionali su questo stato e sceglie la proposta migliore.
+
+Prolog offre un linguaggio più espressivo, ma rivaluta le query a ogni decisione. 
+Se nessuna proposta è applicabile, il solver usa la propria euristica.
 
 **Note.**
 - Il grounder conserva i fatti descrittivi. Non espande i loro aggregati perché nel DSL questi sono termini dati, e nella versione Prolog sono testo dentro una stringa.
@@ -78,10 +94,16 @@ Prolog offre un linguaggio più espressivo, ma rivaluta le query a ogni decision
 
 **Da dire.**
 Nel Balanced Sum Problem dividiamo i numeri fra due insiemi, con differenza delle somme al massimo uno. L’euristica preferisce il numero libero più grande nell’insieme più leggero.
+
 Le varianti incrociano rappresentazione ground o lazy e lettura clingo-like o Alpha-like, più una baseline senza euristica.
-A n uguale a centoventi, la baseline richiede quasi settantanovemila scelte. La variante lazy Alpha-like ne richiede centoventi, senza conflitti, e risolve la ricerca in quattro centesimi di secondo.
-La simulazione ground ga guida bene fino a n uguale a cinquanta. Poi i pesi saturano il campo a sedici bit di clasp e la ricerca peggiora, fino al timeout evidenziato in grigio.
-Il programma base rimane però enorme: nella variante lazy costa ancora circa centocinquantaquattro secondi di grounding. Riformulando il vincolo di bilanciamento, anche questo costo si riduce drasticamente.
+A n uguale a 120, la baseline richiede quasi 79.000 scelte. 
+La variante lazy Alpha-like ne richiede centoventi, senza conflitti, e risolve la ricerca in 4 centesimi di secondo.
+
+Nel BSP dover avere tutti i letterali negativi assegnati corrisponde ad avere la controparte vera assegnata, dunque nessuna euristica è utile nella risoluzione.
+
+La simulazione ground ga guida bene fino a n uguale a 50. Poi i pesi saturano il campo a 16 bit di clasp e la ricerca peggiora, fino al timeout evidenziato in grigio.
+
+Il programma base rimane però enorme: nella variante lazy costa ancora circa 154 secondi di grounding. Riformulando il vincolo di bilanciamento, anche questo costo si riduce drasticamente.
 
 **Note.**
 - **120 è il numero di decisioni del solver**, non il numero dei fatti. Questo caso usa `n=120`, due template e 240 candidati nativi. La slide non lo mescola più con il conteggio a `n=100`.
@@ -100,10 +122,11 @@ Il programma base rimane però enorme: nella variante lazy costa ancora circa ce
 ## 6. HRP: il ruolo della negazione
 
 **Da dire.**
-HRP mette in evidenza soprattutto la semantica di not. L'euristica non contiene aggregati dinamici, quindi qui non occorre espandere tutti i loro possibili valori.
-La guida ha cinque livelli, dal riuso della configurazione precedente alle scelte residue. Con la lettura Alpha-like troviamo una soluzione con centoventidue scelte e zero conflitti a venti persone.
-Con lc alcune guardie diventano disponibili troppo tardi e lasciano agire prima i livelli inferiori. A quattordici persone passiamo da ottantasei a oltre sessantaseimila scelte.
-Il programma base è piccolo: il risultato mostra quindi la qualità delle decisioni e il costo di una lettura non adatta a questa euristica.
+HRP è privo di aggregati nelle euristiche che causano un'esplosione del grounding quindi mette in evidenza soprattutto la semantica di not. 
+La guida ha 5 livelli, dal riuso della configurazione precedente alle scelte residue. 
+Con la lettura Alpha-like troviamo 1 soluzione con 122 scelte e 0 conflitti a venti persone.
+Con lc alcune guardie diventano disponibili troppo tardi e lasciano agire prima i livelli inferiori. A quattordici persone passiamo da 86 a oltre 66.000 scelte.
+Il programma base è piccolo: il risultato mostra quindi la qualità delle decisioni e il costo di 1 lettura non adatta a questa euristica.
 
 **Note.**
 - Evitare «HRP non genera istanze ground»: ne genera comunque per target e sostituzioni. Manca l'espansione del dominio dei valori degli aggregati euristici, che era il fenomeno centrale nel BSP/PUP.
@@ -120,7 +143,6 @@ XML, HRP nativo, varianti `la/lc/gc/gc_noheur`; encoding `test_folder/encodings-
 ## 7. Backend e confronto con Alpha
 
 **Da dire.**
-Questa tabella usa tempi totali esterni misurati con runlim, confrontando le stesse dimensioni.
 Su BSP e PUP, C++ e Prolog hanno tempi totali vicini perché domina il grounding. Su HRP emerge il costo delle query: il C++ impiega circa mezzo secondo contro otto secondi di Prolog.
 Alpha rimane più veloce su BSP standard e PUP. Le euristiche lazy eliminano l'espansione euristica, mentre il programma base continua a pesare in clingo.
 Il BSP compatto mostra quanto conti la formulazione dei vincoli. Su HRP, dove il grounding è piccolo, clingo è più veloce delle configurazioni Alpha provate.
