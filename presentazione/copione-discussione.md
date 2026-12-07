@@ -1,12 +1,12 @@
 # Copione della discussione
 
-9 slide principali + 9 di riserva, nello stesso ordine di `discussione.tex` e del PDF.
+9 slide principali + 10 di riserva, nello stesso ordine di `discussione.tex` e del PDF.
 
-**Parole del parlato:** 867. **Stima:** 6 min 25 s a 135 parole/min, 5 min 59 s a 145 parole/min. Il limite previsto resta di 7 minuti.
+**Parole del parlato:** 883. **Stima:** 6 min 32 s a 135 parole/min, 6 min 05 s a 145 parole/min. Il limite previsto resta di 7 minuti.
 
 Il conteggio riguarda soltanto i blocchi **Da dire**, escludendo note, fonti e riserve. La durata è una stima del parlato continuo: lasciare spazio alle pause e al puntamento delle figure durante la prova.
 
-Palette delle varianti: `gc_noheur` arancione, `gc` rosso, `ga` marrone, `lc` viola, `la` verde, Alpha blu. Il grigio evidenzia i timeout. Nell’esempio BSP i colori blu, giallo e verde seguono le tre fasi della traccia.
+Palette delle varianti: `gc_noheur` arancione, `gc` rosso, `ga` marrone, `lc` viola, `la` verde, Alpha blu. Nella tabella di confronto, l’intestazione è grigia, i timeout sono rosso scuro, il tempo minimo per riga è verde e i tempi la C++ sono in grassetto. Il confronto include Alpha dom dove riportato; in HRP il minimo resta quello della baseline. Nell’esempio BSP i colori blu, giallo e verde seguono le tre fasi della traccia.
 
 ---
 
@@ -43,15 +43,22 @@ Tesi, capitoli 2-4. Registrazione in `clingo-native/libclingo/src/clingo_app.cc`
 ## 3. Leggere un assegnamento parziale
 
 **Da dire.**
-Un atomo libero non è né vero né falso. Nelle condizioni delle euristiche ground di clingo, not a è soddisfatto quando a è assegnato falso. La lettura Alpha-like accetta anche a libero, purché non sia vero.
-Sugli aggregati bisogna distinguere due cose: clingo può già stabilire una soglia su informazioni parziali. Il nostro binding lc adotta invece una politica conservativa e attende tutte le sorgenti assegnate; la legge quelle vere finora.
-Nel BSP, aspettare falsa la scelta complementare determina già il target. La lettura Alpha-like permette di guidarlo mentre è ancora libero. Cambia la guida, non i vincoli del problema.
+Nelle euristiche di clingo, not a è soddisfatto quando a è assegnato falso. Nella lettura Alpha-like basta che a non sia vero: quindi vale anche se è libero.
+Per gli aggregati, clingo istanzia i valori candidati del peso: la direttiva corrispondente si attiva quando l'uguaglianza della somma a quel valore è verificata. Alpha usa invece la somma degli atomi veri finora, aggiornandola durante la ricerca.
+Nel BSP la differenza è già evidente nella negazione: quando c di X diventa falso, le regole del problema fissano b di X. La lettura Alpha-like permette di guidare la scelta mentre è ancora libera.
+
+
+
 
 **Note.**
 - La riga della somma descrive la politica conservativa del binding nel valutatore `lc`. Clingo può stabilire alcuni limiti monotoni sugli aggregati anche prima di assegnare tutte le sorgenti. Non dire «clingo non può leggere nessun aggregato prima dell'assegnamento totale».
 - **Negazione: comportamento originale verificato.** `HeuristicStatement::output` passa al backend i letterali firmati della condizione; `DomainHeuristic::addDomAction` installa una watch sul letterale condizione e la modifica entra quando questo è vero. Per `not a`, è `a` a dover essere falso. Non serve che tutto il programma sia assegnato. Il predicato nativo `negative_literal_is_satisfied` implementa la stessa distinzione per la negazione.
 - **Binding e condizione su un aggregato sono diversi.** Gringo istanzia i valori possibili del peso e compila le relative condizioni. Non rivaluta un peso aritmetico variabile nella callback decisionale. Una soglia come `1 <= #sum{1:a; 2:b}` è già certamente vera con `a=true, b=free`. L'uguaglianza a un valore preciso richiede invece che quel valore sia determinato: con `a=true, b=free` la somma può essere 1 oppure 3. Zero, elementi duplicati o sorgenti irrilevanti sono esempi per cui non è corretto imporre una legge universale «ogni sorgente deve essere assegnata» al clingo originale.
-- **Il controllo di lc è una scelta implementativa conservativa.** `aggregate_sources_are_determined` rifiuta qualsiasi sorgente libera; `build_variable_environment` applica questo controllo prima di leggere il valore. È più restrittivo di una gestione generale dei bound del solver. Questo non prova un bug, ma limita l'equivalenza fra lc e qualunque possibile direttiva ground. I risultati confrontano queste implementazioni, non dimostrano che clingo non sappia propagare aggregati parziali.
+- **La tesi dichiara già il perimetro.** Il PDF/A, pagina stampata 8 (metodologia, §3.1), distingue la politica implementata per lc dal fatto che clingo può decidere prima alcune condizioni aggregate, come i bound monotoni. Il background (§2.4) contrappone l'uguaglianza ground ai valori parziali, senza sostenere che clingo non propaghi i bound. Nella discussione BSP (§5.10.1) la frase «all elements ... before the sum can be evaluated» va letta nel contesto dell'uguaglianza del benchmark, non come una legge su ogni aggregato di clingo. Per l'esposizione dire «valore esatto / somma dei veri finora», non «clingo aspetta sempre tutti gli atomi».
+- **Audit del 7 dicembre: conseguenza sui risultati.** Un eseguibile di audit separato permette di disabilitare soltanto `aggregate_sources_are_determined`, mantenendo le guardie negative clingo-like e tutti gli altri controlli. Su BSP n=3,10,20,40 e PUP N=20,40, produzione, audit stretto e audit senza readiness danno gli stessi contatori di scelte, conflitti, chiamate e candidati: zero candidati e zero scelte guidate in tutti i 18 run. Togliere quel controllo non riattiva lc nei casi verificati. La ragione strutturale è valida per queste regole: in BSP il complemento falso determina già il target; in PUP il corpo euristico ripete la guardia della regola che deriva il target. Nei punti di decisione il target deve ancora essere libero. HRP non ha binding di aggregati dinamici nel DSL: quel controllo non partecipa al confronto lc/la.
+- **Limite reale dell'implementazione.** Non c'è equivalenza generale fra il controllo di readiness e ogni uguaglianza ground. Controesempio verificato su clingo originale: con `v(1)` vero e `v(0)` libero, la somma è già certamente 1. Il nostro lc aspetta comunque v(0). Il probe originale mostra `exact(1)=T` con `v(0)=free`; l'audit nativo mostra zero candidati prima di assegnare v(0), contro un candidato se si rimuove quel controllo. Quindi un traduttore generale richiederebbe una gestione più precisa della determinazione del valore. Questo controesempio non è la causa dell'inattività nei benchmark con la guardia complementare, come verificato dall'ablazione. Disabilitare indiscriminatamente il controllo non è una correzione generale: farebbe accettare anche valori ancora provvisori.
+- **Verifica indipendente dell'originale.** Clingo originale 5.8.0 è compilato dal sorgente separato `tmp/analisi-tesi/clingo-5.8.0`, usando il lexer pregenerato distribuito con la release. Nessuna modifica alle sue euristiche o agli aggregati. Il probe C++ di sola osservazione restituisce sempre 0 nella callback decide e lascia scegliere Domain. Osserva: `not a` disponibile dopo a falso; bound della somma vero con b libero; uguaglianza esatta ancora libera mentre b è libero; uguaglianza già determinata nel caso della sorgente di peso zero. Log, codice e risultati dell'ablazione sono in `/home/ribben/Desktop/Thesis/tmp/audit-semantica-2026-12-07/`.
+- **Conclusione da difendere.** I dati non dimostrano che clingo originale sia incapace di valutare aggregati parziali. Dimostrano il vantaggio della guida progettata per il significato Alpha, della rappresentazione lazy e dei costi di implementazione sugli encoding studiati. gc usa direttive originali e resta un controllo indipendente; lc è una realizzazione dichiarata clingo-like, non un emulatore generale di tutte le ottimizzazioni del solver.
 - **Massimo vuoto: correzione della vecchia slide.** Il `#max{}` ASP nativo vale `#inf`, elemento simbolico inferiore a ogni numero, non 0. `getNeutral(MAX)` nel sorgente originale restituisce `Symbol::createInf()`. Il `MaxState` del DSL restituisce invece 0 quando la mappa è vuota: questo vale anche per lc, perché la classe è condivisa e non legge la semantica. Il wrapper Prolog `dyn_max` usa analogamente 0 quando `aggregate_all(max(...))` non trova soluzioni. Non presentare quindi la coppia #inf/0 come una differenza universale fra lc e la.
 - **Esempio concreto del massimo.** Con nessun valore attivo, `M = #max{}` dà `M=#inf`; se la stessa regola richiede `W=M+1`, l'operazione non è definita e non genera quella istanza. Con la convenzione del DSL, M vale 0 e W può valere 1. Se arriva un valore 4, il massimo diventa 4; dopo averlo annullato torna vuoto. Nel PUP ground si usa già `#max{0; N: ...}` per ottenere un numero anche nel caso vuoto. Aggiungere 0 preserva il massimo dei valori non negativi, ma lo modifica se tutti i valori reali sono negativi.
 - **Inerte / fuorviante: termini sostituiti sulle slide.** In BSP e PUP, lc non ha proposte applicabili per target ancora liberi nei punti decisionali, e il solver prosegue con la propria euristica. In HRP alcune regole di livello inferiore sono applicabili quando quelle preferite, con guardie negative, non lo sono ancora: il propagatore può quindi guidare attivamente nella sequenza sbagliata per l'intento della guida. Nessuna regola logica diventa scorretta e nessuna soluzione viene esclusa per questo.
@@ -86,7 +93,7 @@ Se nessuna proposta è applicabile, il solver usa la propria euristica.
 - Il componente non aggiunge clausole e non deriva assegnamenti. `propagate` mantiene lo stato della guida.
 - Non affermare che i due backend costruiscano entrambi AST per aggregati: il C++ compila l'AST del peso, Prolog carica clausole e usa le proprie operazioni.
 - I predicati foreign `true_atom/1` e `false_atom/1` leggono lo store sincronizzato in C++. Non viene creato un processo Prolog per ogni query.
-- Il tempo estremamente piccolo del solo `decide` nativo esclude il lavoro precedente in `propagate` e `undo`. Per i costi usare **B7**, per la sintassi **B3**.
+- Il tempo estremamente piccolo del solo `decide` nativo esclude il lavoro precedente in `propagate` e `undo`. Per i costi usare **B8**, per la sintassi **B4**.
 
 **Fonti.**
 `clingo-native/libclingo/src/heuristic_propagator.cc`; `clingo-prolog/libclingo/src/heuristic_propagator.cc` e `swi_prolog_heuristic_backend.cc`. Riferimento del percorso a query: Comploi-Taupe et al., euristiche dinamiche di Alpha.
@@ -114,7 +121,7 @@ Il programma base rimane però enorme: nella variante lazy costa ancora circa 15
 - `gc`: 231.260 scelte e 296,6 s di solving. Direttive inerti possono comunque aggiungere costo strutturale e cambiare la ricerca.
 - `lc`: 78.565 scelte e 49.1 s, stessi contatori della baseline sul BSP standard. Il propagatore non trova candidati applicabili ai punti decisionali.
 - I 154,2 s sono il tempo fuori dal solving stimato da `clingo_total - solving`: il programma base è il costo dominante, non una misura esclusiva e perfetta di gringo.
-- La saturazione è un clamp a 32.767, non un wrap aritmetico. I dettagli sono in **B5**.
+- La saturazione è un clamp a 32.767, non un wrap aritmetico. I dettagli sono in **B6**.
 - Il dato compatto a `n=120`, 0,006 s, è il totale interno di clingo. Non calcolare uno speedup confrontandolo con tempi esterni.
 
 **Fonti.**
@@ -160,25 +167,25 @@ Su HRP la guida riduce le scelte, ma la baseline è già molto rapida e resta pi
 - HRP N=20: baseline 0,25 s e 3.105 scelte; gc 0,45 s e 2.397 scelte; la C++ 0,51 s e 122 scelte; la Prolog 8,11 s e 106 scelte. Alpha Qh 15,33 s, Alpha dom 1,79 s. La riduzione delle scelte non migliora qui il tempo totale rispetto alla baseline: i costi fissi e della guida pesano su una ricerca già piccola. Sono singole misure, senza stima della variabilità.
 - Le osservazioni riguardano famiglie e configurazioni provate. Non implicano che un'architettura vinca sempre appena il grounding è piccolo o grande.
 - PUP: la baseline risolve N=20..80 (4/10), gc N=20..60 (3/10); entrambi vanno in timeout su ogni caso più grande della suite. la C++, la Prolog e Alpha Qh risolvono tutti i 10 casi fino a 200. A N=200 il timeout baseline osserva 9.736 MB e quello gc 21.104 MB, ma confrontare la memoria di run interrotte con una run completata non prova da solo un risparmio a parità di lavoro. Il confronto di memoria completato pertinente è ga vs la: 25.034 vs 12.955 MB.
-- Per il ruolo delle euristiche dentro Alpha e i casi risolti usare **B8**.
+- Per il ruolo delle euristiche dentro Alpha e i casi risolti usare **B9**.
 
 **Fonti.**
 XML, campi `time` e `mem`, righe `la`, `la_co`, `alpha` e `alpha_dom`. L'etichetta `alpha` nell'archivio corrisponde alla modalità Qh.
 
 ---
 
-## 8. Risultati principali
+## 8. Conclusioni
 
 **Da dire.**
-I risultati mostrano due contributi. Il primo è evitare l'espansione dei valori euristici: nel BSP bastano due template, e nel PUP raggiungiamo istanze che la baseline non risolve nel budget.
-Il secondo è rendere disponibile la guida nel momento utile. Nel BSP e nel PUP lc non produce candidati applicabili; su HRP alcune guardie arrivano tardi e lasciano agire prima livelli inferiori.
-Il limite resta il grounding base. Migliorare la guida e ridurre le scelte non garantisce sempre un tempo totale minore.
+Il contributo è valutare euristiche dichiarative durante la ricerca dentro clingo, mantenendo il grounding ordinario del problema. Il backend C++ aggiorna aggregati e classifica in modo incrementale; Prolog offre regole relazionali sullo stato corrente.
+Nel BSP riduciamo oltre un milione di direttive a due template. Nel PUP raggiungiamo duecento, contro ottanta della baseline. La guida deve essere disponibile mentre i target sono ancora liberi.
+Il vantaggio complessivo dipende però dal programma base e dal costo di valutazione: il grounding resta dominante in BSP e PUP, e su HRP meno scelte non bastano a migliorare il tempo della baseline.
 
 **Note.**
 - Dire «template», non «due direttive native», quando si parla del lato lazy.
 - Dire «guida efficace», non «guida identica a ga» su PUP: la saturazione delle zone modifica il ranking ground.
 - Il BSP compatto rende superflua la guida nelle istanze provate. La baseline ha 60 scelte a n=200 contro 197 di `la_co`, ma la rappresentazione lazy rimane molto più piccola di quella ground.
-- Limiti e prossime verifiche sono in **B9**.
+- Limiti e prossime verifiche sono in **B10**.
 
 ---
 
@@ -191,7 +198,11 @@ Grazie per l'attenzione, sono a disposizione per le domande.
 
 ## Riserve dopo i ringraziamenti
 
-### B1. BSP: esempio dettagliato
+### B1. Future work
+
+Prima riserva dopo i ringraziamenti. Tre direzioni: traduzione automatica da un frammento di `#heuristic` ai template nativi e alle clausole Prolog, preservando guardie e ranking; misure ripetute e istanze più ampie e validate; riduzione dei costi Prolog tramite indicizzazione, meno copie delle relazioni e valutazione incrementale delle query. Presentare queste attività come sviluppi futuri, non come funzionalità già implementate. La parte di validazione resta distinta nella riserva B10.
+
+### B2. BSP: esempio dettagliato
 
 **Spiegazione su richiesta.**
 Nel Balanced Sum Problem dividiamo i numeri fra due insiemi, con differenza delle somme al massimo uno. L'euristica preferisce il numero libero più grande nell'insieme più leggero.
@@ -210,7 +221,7 @@ Il numero di direttive cresce cubicamente: oltre un milione a n uguale a cento, 
 - L'obiettivo generale è `|ΣB-ΣC| <= 1`. Nell'esempio la somma totale è 6, quindi il risultato bilanciato è precisamente 3 e 3. Per un totale dispari la differenza può essere 1.
 - Conteggi: `2*n*(n*(n+1)/2+1)` direttive. A `n=3`: 42. A `n=100`: 1.010.200. Due template non significano due soli oggetti di runtime: il C++ materializza 200 candidati nel BSP diretto a `n=100`.
 - Ricontrollo locale dell'esempio a `n=3`: `ga` e `la` trovano una soluzione con tre scelte e zero conflitti; le statistiche ground di `ga` riportano 42 direttive euristiche. Le due partizioni simmetriche sono entrambe valide.
-- Per una domanda su peso 15 e target disponibili aprire la riserva **B4**.
+- Per una domanda su peso 15 e target disponibili aprire la riserva **B5**.
 
 **Fonti.**
 `test_folder/encodings-native/1_BSP/BSP_ga.lp` e `BSP_la.lp`; tesi, sezioni sulla simulazione di Alpha e sulle decisioni del propagatore.
@@ -219,35 +230,35 @@ Il numero di direttive cresce cubicamente: oltre un milione a n uguale a cento, 
 
 
 
-### B2. Disegno sperimentale e famiglie
+### B3. Disegno sperimentale e famiglie
 
 Usare per chiarire `gc/ga/lc/la`, baseline, budget e provenienza dei casi. Una run per configurazione. Il limite configurato è 30.000 MB; i valori GB nei grafici derivano da MB/1024. I job richiedevano quattro core, senza che questo implichi quattro thread di ricerca del solver.
 
-### B3. Rappresentazioni native e Prolog
+### B4. Rappresentazioni native e Prolog
 
 Mostra un template nativo reale e la clausola Prolog corrispondente. Non esiste un traduttore completo automatico: questi encoding sono adattati manualmente. Il runtime C++ costruisce 2n candidati nel BSP diretto. Gringo continua a istanziare gli atomi target e il problema base.
 
-### B4. Perché 15 non batte 14
+### B5. Perché 15 non batte 14
 
 Mostra le regole complementari e la tabella dello stato dopo `b(3)`: `b(3)` vero, `c(3)` falso, entrambi esclusi. Le guardie 0,1,2,3 sono tutte soddisfatte. Fra i soli target liberi il migliore è `c(2)` con peso 14. È il backup più utile per le domande sul diagramma.
 
-### B5. Livelli globali e saturazione
+### B6. Livelli globali e saturazione
 
 Alpha ordina globalmente `(P,W)`. In clingo P arbitra modifiche sul medesimo target. Il flattening `W+P*M` richiede un moltiplicatore sufficientemente grande e risultati rappresentabili. Il limite positivo del bias ground è 32.767. Il lazy evita quel campo ma non ogni possibile overflow dei propri interi. Su PUP le zone restano sopra i sensori anche saturate, perdendo però l'ordine interno alle zone.
 
-### B6. PUP
+### B7. PUP
 
 Usare per il risparmio principale di risorse: a N=200, 444,83 vs 227,11 s esterni e 25.034 vs 12.955 MB, circa 24,4 vs 12,7 GB. `ga` e `la` risolvono tutti i casi disponibili: non abbiamo misurato una nuova frontiera oltre N=200. Il 97,6% di grounding è calcolato sul timer interno di clingo. È un confronto fra le implementazioni con le rispettive limitazioni di ranking.
 
-### B7. Dove costa il propagatore
+### B8. Dove costa il propagatore
 
 La tabella misura il solo `decide`. Il C++ mantiene la classifica nelle altre callback, mentre Prolog rivaluta la query. Il costo nativo di manutenzione PUP è circa 0,68 s. I 1.248 candidati HRP sono risposte Prolog, non direttamente comparabili con le entry lette dal set ordinato del C++. Il miglioramento della sincronizzazione da 17,5 a 0,63 s deriva dal confronto con il precedente disegno, in campagne differenti. I generatori foreign attuali copiano e ordinano i bucket, operazione costosa nei join.
 
-### B8. Alpha con e senza guida
+### B9. Alpha con e senza guida
 
 I casi risolti Alpha Qh/noheur sono 20/4 nel BSP, 10/0 nel PUP e 10/3 in HRP. Il lazy grounding da solo non assicura una buona ricerca. Il confronto di tempo BSP a n=160 è omogeneo: 579,7 s clingo vs 2,28 s Alpha. Guesses/backtracks di Alpha e choices/conflicts di clasp non sono contatori confrontabili uno a uno. La differenza fra Qh e dom su HRP non è diagnosticata dalla tesi.
 
-### B9. Verifica e limiti
+### B10. Verifica e limiti
 
 Distinguere conservazione delle soluzioni, attivazione del backend e qualità della guida. I controlli piccoli non sono una prova generale di ogni encoding. Restano ripetizioni, famiglie più ampie, confronti ground senza perdita di ranking e miglioramento del piano di query Prolog.
 
@@ -257,11 +268,11 @@ Nella verifica locale del 6 dicembre, i test nativi e i controlli funzionali deg
 
 ## Fonti per le riserve
 
-- B2, B6, B8: `clingo_hpc_graphs/results.xml`, tesi capitoli 4-6.
-- B3, B4: encoding BSP e sorgenti dei propagatori; `clasp/src/heuristics.cpp` per l'applicazione delle modifiche a target liberi.
-- B5: `clasp/src/logic_program.cpp`, clamp del bias in `LogicProgram::addDomHeuristic`; tesi, sezioni flattening e limite del peso.
-- B7: summary dei propagatori nell'XML; `swi_prolog_heuristic_backend.cc` per lo store e gli snapshot.
-- B9: harness `tools/check_equivalence.py`, verifiche locali conservate in `/home/ribben/Desktop/Thesis/output/analisi-tesi/` e limiti descritti nella tesi.
+- B3, B7, B9: `clingo_hpc_graphs/results.xml`, tesi capitoli 4-6.
+- B4, B5: encoding BSP e sorgenti dei propagatori; `clasp/src/heuristics.cpp` per l'applicazione delle modifiche a target liberi.
+- B6: `clasp/src/logic_program.cpp`, clamp del bias in `LogicProgram::addDomHeuristic`; tesi, sezioni flattening e limite del peso.
+- B8: summary dei propagatori nell'XML; `swi_prolog_heuristic_backend.cc` per lo store e gli snapshot.
+- B10: harness `tools/check_equivalence.py`, verifiche locali conservate in `/home/ribben/Desktop/Thesis/output/analisi-tesi/` e limiti descritti nella tesi.
 
 ## Conteggio del parlato per slide
 
@@ -274,6 +285,6 @@ Nella verifica locale del 6 dicembre, i test nativi e i controlli funzionali deg
 | 5 | 160 |
 | 6 | 101 |
 | 7 | 105 |
-| 8 | 82 |
+| 8 | 98 |
 | 9 | 9 |
-| **Totale** | **867** |
+| **Totale** | **883** |
