@@ -31,11 +31,11 @@ L’obiettivo della tesi è portare la valutazione dinamica delle euristiche den
 
 **Da dire.**
 Con la semantica clingo, not c richiede c assegnato falso; con quella Alpha-like vale anche quando è libero.
-Consideriamo una somma con c di uno libero e c di sei vero. Il valore esatto può essere sei oppure sette: clingo non ha ancora stabilito l’uguaglianza a sei. Alpha usa subito sei, la somma degli atomi attualmente veri, e aggiorna il peso se cambia lo stato.
+Per gli aggregati, clingo usa un valore quando il risultato esatto è stabilito: gli atomi ancora liberi possono influenzarlo. La lettura Alpha-like calcola invece il valore corrente dagli atomi veri e aggiorna il valore e il peso durante la ricerca. Questo vale per somma, conteggio, minimo e massimo.
 BSP e PUP condividono un ostacolo: quando la guardia negativa nativa è soddisfatta, le regole del problema hanno già fissato il target. Alpha-like permette di guidarlo prima.
 In HRP alcune regole di riuso sono già utilizzabili; il vantaggio riguarda le guardie dei collocamenti. Qui le euristiche non hanno aggregati dinamici.
 
-**Nota.** L’esempio considera soltanto c(1) e c(6). Clingo aspetta che sia determinato il valore esatto, non necessariamente ogni atomo del programma. LC aggiunge un controllo più restrittivo sulle sorgenti; non usarlo come definizione generale di clingo.
+**Nota.** Per i binding aggregati, clingo aspetta che sia determinato il valore esatto, non necessariamente ogni atomo del programma. LC aggiunge un controllo più restrittivo sulle sorgenti; non usarlo come definizione generale di clingo.
 
 ---
 
@@ -75,9 +75,9 @@ A n uguale a centoventi, gc richiede oltre duecentotrentamila scelte; la ne rich
 La guida è disponibile da subito grazie alle guardie Alpha-like e alle somme correnti. Lc lascia invece le scelte al solver.
 Il tempo totale rimane circa centocinquantaquattro secondi, dominato dalla preparazione del programma base. Alpha, che usa lazy grounding anche per il problema, impiega un secondo e sessantatré.
 
-**Nota — perché LA parte subito e LC no.** All’inizio i target e i loro complementi sono liberi. LA considera soddisfatto `not c(X)` e legge la somma corrente di C, inizialmente zero: il peso di `b(X)` è quindi X e propone subito il massimo. LC richiede `c(X)` falso; ma allora la regola del problema ha già determinato `b(X)` vero, che non è più un target libero. LC controlla inoltre che le sorgenti aggregate siano assegnate. Nei casi BSP verificati, togliere quest’ultimo controllo lascia comunque zero proposte: il blocco della guardia negativa basta. GC subisce lo stesso blocco dei target, ma le direttive native aggiungono overhead; perciò GC non ha necessariamente la stessa ricerca della baseline. LC, in questi risultati, ha esattamente le scelte e i conflitti della baseline.
+**Nota — perché LA parte subito e LC no.** All’inizio i target e i loro complementi sono liberi. LA considera soddisfatto `not c(X)` e legge la somma corrente di C, inizialmente zero: il peso di `b(X)` è quindi X e propone subito il massimo. LC richiede `c(X)` falso; ma allora la regola del problema ha già determinato `b(X)` vero, che non è più un target libero. LC controlla inoltre che le sorgenti aggregate siano assegnate. Nei casi BSP verificati, togliere quest’ultimo controllo lascia comunque zero proposte: il blocco della guardia negativa basta. GC subisce lo stesso blocco dei target, ma le direttive native aggiungono overhead; perciò GC non ha necessariamente la stessa ricerca della Baseline. LC, in questi risultati, ha esattamente le scelte e i conflitti della Baseline.
 
-**Nota sui tempi.** Il grafico misura il solo solving; il riquadro Alpha confronta tempi totali. “Prep.” è tempo interno fuori dal solving, non un timer esclusivo di gringo.
+**Nota sui tempi.** Il grafico misura il solo solving; il riquadro Alpha Qh confronta tempi totali. “Ground + init” è tempo interno fuori dal solving, che comprende grounding e inizializzazione. Non sovrapporre il tempo totale Alpha al grafico del solo solving.
 
 ---
 
@@ -89,7 +89,7 @@ Gc risolve fino a sessanta, poi va in timeout. La risolve tutte le dieci istanze
 Il vantaggio rispetto a gc è dunque anche nella dimensione raggiunta. Rispetto alla simulazione ground ga, la usa circa metà tempo e memoria.
 Alpha risolve tutte le istanze in meno tempo: circa cinquantuno secondi alla dimensione duecento. Anche qui in clingo pesa soprattutto la preparazione.
 
-**Nota.** Il grafico riporta tempi totali e il primo timeout, non un tempo di soluzione pari a 600 s. Il set finisce a N=200. GA e LA non conservano un ranking identico: i bias delle zone saturano in GA.
+**Nota.** Il grafico riporta tempi totali e i primi timeout GC/Baseline. La stella blu è Alpha Qh a N=200. LC risolve N=20,40,60,100, ma va in timeout a N=80 e da N=120: la curva è interrotta. Nei quattro casi LC completati non registra proposte euristiche. Il set finisce a N=200; GA e LA hanno ranking diversi per la saturazione dei bias ground.
 
 ---
 
@@ -102,7 +102,7 @@ A venti persone, gc richiede duemilatrecentonovantasette scelte; la ne richiede 
 Non otteniamo però un risparmio di grounding: eliminare le direttive native non compensa gli ausiliari aggiunti per il formato C++. Il totale resta vicino a gc, circa trecentosessantamila contro trecentocinquantaquattromila voci.
 I tempi totali osservati sono quasi mezzo secondo per entrambi: la riduce le scelte, ma qui non migliora il tempo totale.
 
-**Nota.** GC ha 13.808 direttive euristiche ground; LA C++ le sostituisce con 19.972 ausiliari e 13 fatti: saldo +6.177. LA Prolog evita quegli ausiliari: 340.394 regole.
+**Nota.** GC ha 13.808 direttive euristiche ground; LA C++ le sostituisce con 19.972 ausiliari e 13 fatti: saldo +6.177. LA Prolog evita quegli ausiliari: 340.394 regole. In LA C++, ground + init occupano 0,396 dei 0,406 s interni, circa il 98%; nel Prolog dominano invece le query.
 
 ---
 
@@ -113,7 +113,7 @@ Questa tabella raccoglie i tempi totali sulle stesse istanze e include entrambi 
 Su BSP e PUP, dove domina la preparazione, C++ e Prolog rimangono relativamente vicini. Su HRP il costo delle query ripetute emerge chiaramente: Prolog impiega otto secondi contro circa mezzo secondo del C++.
 Alpha resta più veloce su BSP e PUP, mentre su queste istanze HRP clingo è più rapido.
 
-**Nota.** Baseline = clingo senza euristiche di dominio. I colori dei nomi distinguono i sistemi; nei tempi, verde indica il minimo e grassetto il secondo minimo della riga. HRP: GC 0,45 s esterni contro LA C++ 0,51 s, ma i tempi interni sono 0,414 contro 0,406 s. LA risparmia 0,05 s nel solving e costa 0,042 s in più fuori dal solving. Non attribuire l’intero divario esterno al propagatore: una run e tempi brevi non dimostrano una superiorità stabile di GC.
+**Nota.** Baseline = clingo senza euristiche di dominio. I colori dei nomi distinguono i sistemi; nei tempi, verde e grassetto indicano il minimo; il solo grassetto indica il secondo minimo della riga. Con GA inclusa, il secondo tempo HRP è 0,34 s, ma questa variante omette alcune guardie dei collocamenti: non è una replica equivalente di LA. HRP: GC 0,45 s esterni contro LA C++ 0,51 s, ma i tempi interni sono 0,414 contro 0,406 s. LA risparmia 0,05 s nel solving e costa 0,042 s in più fuori dal solving. Non attribuire l’intero divario esterno al propagatore: una run e tempi brevi non dimostrano una superiorità stabile di GC.
 
 ---
 

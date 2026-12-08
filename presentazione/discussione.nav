@@ -38,10 +38,14 @@
 \headcommand {\beamer@framepages {16}{16}}
 \headcommand {\slideentry {0}{0}{17}{17/17}{}{1}}
 \headcommand {\beamer@framepages {17}{17}}
-\headcommand {\beamer@partpages {11}{17}}
-\headcommand {\beamer@subsectionpages {11}{17}}
-\headcommand {\beamer@sectionpages {11}{17}}
-\headcommand {\beamer@documentpages {17}}
-\headcommand {\gdef \inserttotalframenumber {7}}
+\headcommand {\slideentry {0}{0}{18}{18/18}{}{1}}
+\headcommand {\beamer@framepages {18}{18}}
+\headcommand {\slideentry {0}{0}{19}{19/19}{}{1}}
+\headcommand {\beamer@framepages {19}{19}}
+\headcommand {\beamer@partpages {11}{19}}
+\headcommand {\beamer@subsectionpages {11}{19}}
+\headcommand {\beamer@sectionpages {11}{19}}
+\headcommand {\beamer@documentpages {19}}
+\headcommand {\gdef \inserttotalframenumber {9}}
 \headcommand {\gdef \inserttotalframenumber {10}}
-\headcommand {\gdef \appendixtotalframenumber {7}}
+\headcommand {\gdef \appendixtotalframenumber {9}}

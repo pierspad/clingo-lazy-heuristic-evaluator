@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026/Arch Linux) (preloaded format=pdflatex 2026.10.21)  3 DEC 2026 13:35
+This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026/Arch Linux) (preloaded format=pdflatex 2026.10.21)  8 DEC 2026 15:54
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -806,7 +806,7 @@ decorations.code.tex
 )
 (/usr/share/texmf-dist/tex/generic/pgf/libraries/decorations/pgflibrarydecorati
 ons.pathreplacing.code.tex))
-LaTeX Font Info:    Trying to load font information for T1+qhv on input line 82
+LaTeX Font Info:    Trying to load font information for T1+qhv on input line 96
 .
  (/usr/share/texmf-dist/tex/latex/tex-gyre/t1qhv.fd
 File: t1qhv.fd 2009/09/25 v1.2 font definition file for T1/qhv
@@ -817,24 +817,24 @@ File: l3backend-pdftex.def 2025-10-09 L3 backend support: PDF output (pdfTeX)
 (./discussione.aux)
 \openout1 = `discussione.aux'.
 
-LaTeX Font Info:    Checking defaults for OML/cmm/m/it on input line 82.
-LaTeX Font Info:    ... okay on input line 82.
-LaTeX Font Info:    Checking defaults for OMS/cmsy/m/n on input line 82.
-LaTeX Font Info:    ... okay on input line 82.
-LaTeX Font Info:    Checking defaults for OT1/cmr/m/n on input line 82.
-LaTeX Font Info:    ... okay on input line 82.
-LaTeX Font Info:    Checking defaults for T1/cmr/m/n on input line 82.
-LaTeX Font Info:    ... okay on input line 82.
-LaTeX Font Info:    Checking defaults for TS1/cmr/m/n on input line 82.
-LaTeX Font Info:    ... okay on input line 82.
-LaTeX Font Info:    Checking defaults for OMX/cmex/m/n on input line 82.
-LaTeX Font Info:    ... okay on input line 82.
-LaTeX Font Info:    Checking defaults for U/cmr/m/n on input line 82.
-LaTeX Font Info:    ... okay on input line 82.
-LaTeX Font Info:    Checking defaults for PD1/pdf/m/n on input line 82.
-LaTeX Font Info:    ... okay on input line 82.
-LaTeX Font Info:    Checking defaults for PU/pdf/m/n on input line 82.
-LaTeX Font Info:    ... okay on input line 82.
+LaTeX Font Info:    Checking defaults for OML/cmm/m/it on input line 96.
+LaTeX Font Info:    ... okay on input line 96.
+LaTeX Font Info:    Checking defaults for OMS/cmsy/m/n on input line 96.
+LaTeX Font Info:    ... okay on input line 96.
+LaTeX Font Info:    Checking defaults for OT1/cmr/m/n on input line 96.
+LaTeX Font Info:    ... okay on input line 96.
+LaTeX Font Info:    Checking defaults for T1/cmr/m/n on input line 96.
+LaTeX Font Info:    ... okay on input line 96.
+LaTeX Font Info:    Checking defaults for TS1/cmr/m/n on input line 96.
+LaTeX Font Info:    ... okay on input line 96.
+LaTeX Font Info:    Checking defaults for OMX/cmex/m/n on input line 96.
+LaTeX Font Info:    ... okay on input line 96.
+LaTeX Font Info:    Checking defaults for U/cmr/m/n on input line 96.
+LaTeX Font Info:    ... okay on input line 96.
+LaTeX Font Info:    Checking defaults for PD1/pdf/m/n on input line 96.
+LaTeX Font Info:    ... okay on input line 96.
+LaTeX Font Info:    Checking defaults for PU/pdf/m/n on input line 96.
+LaTeX Font Info:    ... okay on input line 96.
 
 *geometry* driver: auto-detecting
 *geometry* detected driver: pdftex
@@ -892,54 +892,54 @@ Package epstopdf-base Info: Redefining graphics rule for `.eps' on input line 4
 File: epstopdf-sys.cfg 2010/07/13 v1.3 Configuration of (r)epstopdf for TeX Liv
 e
 ))
-Package hyperref Info: Link coloring OFF on input line 82.
+Package hyperref Info: Link coloring OFF on input line 96.
 
 (./discussione.out) (./discussione.out)
 \@outlinefile=\write5
 \openout5 = `discussione.out'.
 
 LaTeX Font Info:    Overwriting symbol font `operators' in version `normal'
-(Font)                  OT1/cmr/m/n --> OT1/cmss/m/n on input line 82.
+(Font)                  OT1/cmr/m/n --> OT1/cmss/m/n on input line 96.
 LaTeX Font Info:    Overwriting symbol font `operators' in version `bold'
-(Font)                  OT1/cmr/bx/n --> OT1/cmss/b/n on input line 82.
+(Font)                  OT1/cmr/bx/n --> OT1/cmss/b/n on input line 96.
 \symnumbers=\mathgroup6
 \sympureletters=\mathgroup7
 LaTeX Font Info:    Overwriting math alphabet `\mathrm' in version `normal'
-(Font)                  OT1/cmss/m/n --> T1/cmr/m/n on input line 82.
-LaTeX Font Info:    Redeclaring math alphabet \mathbf on input line 82.
+(Font)                  OT1/cmss/m/n --> T1/cmr/m/n on input line 96.
+LaTeX Font Info:    Redeclaring math alphabet \mathbf on input line 96.
 LaTeX Font Info:    Overwriting math alphabet `\mathbf' in version `normal'
-(Font)                  OT1/cmr/bx/n --> T1/qhv/b/n on input line 82.
+(Font)                  OT1/cmr/bx/n --> T1/qhv/b/n on input line 96.
 LaTeX Font Info:    Overwriting math alphabet `\mathbf' in version `bold'
-(Font)                  OT1/cmr/bx/n --> T1/qhv/b/n on input line 82.
-LaTeX Font Info:    Redeclaring math alphabet \mathsf on input line 82.
+(Font)                  OT1/cmr/bx/n --> T1/qhv/b/n on input line 96.
+LaTeX Font Info:    Redeclaring math alphabet \mathsf on input line 96.
 LaTeX Font Info:    Overwriting math alphabet `\mathsf' in version `normal'
-(Font)                  OT1/cmss/m/n --> T1/qhv/m/n on input line 82.
+(Font)                  OT1/cmss/m/n --> T1/qhv/m/n on input line 96.
 LaTeX Font Info:    Overwriting math alphabet `\mathsf' in version `bold'
-(Font)                  OT1/cmss/bx/n --> T1/qhv/m/n on input line 82.
-LaTeX Font Info:    Redeclaring math alphabet \mathit on input line 82.
+(Font)                  OT1/cmss/bx/n --> T1/qhv/m/n on input line 96.
+LaTeX Font Info:    Redeclaring math alphabet \mathit on input line 96.
 LaTeX Font Info:    Overwriting math alphabet `\mathit' in version `normal'
-(Font)                  OT1/cmr/m/it --> T1/qhv/m/it on input line 82.
+(Font)                  OT1/cmr/m/it --> T1/qhv/m/it on input line 96.
 LaTeX Font Info:    Overwriting math alphabet `\mathit' in version `bold'
-(Font)                  OT1/cmr/bx/it --> T1/qhv/m/it on input line 82.
-LaTeX Font Info:    Redeclaring math alphabet \mathtt on input line 82.
+(Font)                  OT1/cmr/bx/it --> T1/qhv/m/it on input line 96.
+LaTeX Font Info:    Redeclaring math alphabet \mathtt on input line 96.
 LaTeX Font Info:    Overwriting math alphabet `\mathtt' in version `normal'
-(Font)                  OT1/cmtt/m/n --> T1/cmtt/m/n on input line 82.
+(Font)                  OT1/cmtt/m/n --> T1/cmtt/m/n on input line 96.
 LaTeX Font Info:    Overwriting math alphabet `\mathtt' in version `bold'
-(Font)                  OT1/cmtt/m/n --> T1/cmtt/m/n on input line 82.
+(Font)                  OT1/cmtt/m/n --> T1/cmtt/m/n on input line 96.
 LaTeX Font Info:    Overwriting symbol font `numbers' in version `bold'
-(Font)                  T1/qhv/m/n --> T1/qhv/b/n on input line 82.
+(Font)                  T1/qhv/m/n --> T1/qhv/b/n on input line 96.
 LaTeX Font Info:    Overwriting symbol font `pureletters' in version `bold'
-(Font)                  T1/qhv/m/it --> T1/qhv/b/it on input line 82.
+(Font)                  T1/qhv/m/it --> T1/qhv/b/it on input line 96.
 LaTeX Font Info:    Overwriting math alphabet `\mathrm' in version `bold'
-(Font)                  OT1/cmss/b/n --> T1/cmr/b/n on input line 82.
+(Font)                  OT1/cmss/b/n --> T1/cmr/b/n on input line 96.
 LaTeX Font Info:    Overwriting math alphabet `\mathbf' in version `bold'
-(Font)                  T1/qhv/b/n --> T1/qhv/b/n on input line 82.
+(Font)                  T1/qhv/b/n --> T1/qhv/b/n on input line 96.
 LaTeX Font Info:    Overwriting math alphabet `\mathsf' in version `bold'
-(Font)                  T1/qhv/m/n --> T1/qhv/b/n on input line 82.
+(Font)                  T1/qhv/m/n --> T1/qhv/b/n on input line 96.
 LaTeX Font Info:    Overwriting math alphabet `\mathit' in version `bold'
-(Font)                  T1/qhv/m/it --> T1/qhv/b/it on input line 82.
+(Font)                  T1/qhv/m/it --> T1/qhv/b/it on input line 96.
 LaTeX Font Info:    Overwriting math alphabet `\mathtt' in version `bold'
-(Font)                  T1/cmtt/m/n --> T1/cmtt/b/n on input line 82.
+(Font)                  T1/cmtt/m/n --> T1/cmtt/b/n on input line 96.
 
 (/usr/share/texmf-dist/tex/latex/translator/translator-basic-dictionary-English
 .dict
@@ -970,86 +970,57 @@ Dictionary: translator-theorem-dictionary, Language: English
 /enc/dvips/tex-gyre/q-ec.enc}] [2
 
 {/usr/share/texmf-dist/fonts/enc/dvips/cm-super/cm-super-t1.enc}]
-Overfull \hbox (0.19997pt too wide) in paragraph at lines 203--203
-[]  
- []
-
-LaTeX Font Info:    Trying to load font information for U+msa on input line 203
+LaTeX Font Info:    Trying to load font information for U+msa on input line 195
 .
+
 (/usr/share/texmf-dist/tex/latex/amsfonts/umsa.fd
 File: umsa.fd 2013/01/14 v3.01 AMS symbols A
 )
-LaTeX Font Info:    Trying to load font information for U+msb on input line 203
+LaTeX Font Info:    Trying to load font information for U+msb on input line 195
 .
 
 (/usr/share/texmf-dist/tex/latex/amsfonts/umsb.fd
 File: umsb.fd 2013/01/14 v3.01 AMS symbols B
-)
+) [3
 
-LaTeX Font Warning: Font shape `T1/cmtt/m/n' in size <7.5> not available
-(Font)              size <7> substituted on input line 203.
+]
+LaTeX Font Info:    Trying to load font information for T1+lmtt on input line 2
+31.
 
-LaTeX Font Info:    Calculating math sizes for size <7.5> on input line 203.
+(/usr/share/texmf-dist/tex/latex/lm/t1lmtt.fd
+File: t1lmtt.fd 2015/05/01 v1.6.1 Font defs for Latin Modern
+) [4
 
-LaTeX Font Warning: Font shape `OT1/cmss/m/n' in size <7.5> not available
-(Font)              size <7> substituted on input line 203.
-
-
-LaTeX Font Warning: Font shape `OML/cmm/m/it' in size <7.5> not available
-(Font)              size <7> substituted on input line 203.
-
-
-LaTeX Font Warning: Font shape `OML/cmm/m/it' in size <3.75> not available
-(Font)              size <5> substituted on input line 203.
-
-
-LaTeX Font Warning: Font shape `OMS/cmsy/m/n' in size <7.5> not available
-(Font)              size <7> substituted on input line 203.
-
-
-LaTeX Font Warning: Font shape `OMS/cmsy/m/n' in size <3.75> not available
-(Font)              size <5> substituted on input line 203.
+{/usr/share/texmf-dist/fonts/enc/dvips/lm/lm-ec.enc}]
+<figures/bsp_solving.pdf, id=43, 265.30554pt x 243.71852pt>
+File: figures/bsp_solving.pdf Graphic file (type pdf)
+<use figures/bsp_solving.pdf>
+Package pdftex.def Info: figures/bsp_solving.pdf  used on input line 261.
+(pdftex.def)             Requested size: 189.56247pt x 174.1384pt.
 
 
 LaTeX Font Warning: Font shape `T1/cmtt/b/n' undefined
-(Font)              using `T1/cmtt/m/n' instead on input line 203.
+(Font)              using `T1/cmtt/m/n' instead on input line 261.
 
-
-LaTeX Font Warning: Font shape `T1/cmtt/b/n' in size <7.5> not available
-(Font)              size <7> substituted on input line 203.
-
-[3
-
-]
-Overfull \vbox (4.18445pt too high) detected at line 221
- []
-
-[4
-
-] [5
-
-]
-<figures/bsp_solving.pdf, id=56, 231.70001pt x 182.50584pt>
-File: figures/bsp_solving.pdf Graphic file (type pdf)
-<use figures/bsp_solving.pdf>
-Package pdftex.def Info: figures/bsp_solving.pdf  used on input line 292.
-(pdftex.def)             Requested size: 139.7918pt x 110.11142pt.
- [6
+[5
 
  <./figures/bsp_solving.pdf>]
-<figures/hrp_choices.pdf, id=145, 239.38309pt x 185.30893pt>
+<figures/pup_wall.pdf, id=134, 265.28487pt x 243.71852pt>
+File: figures/pup_wall.pdf Graphic file (type pdf)
+<use figures/pup_wall.pdf>
+Package pdftex.def Info: figures/pup_wall.pdf  used on input line 286.
+(pdftex.def)             Requested size: 189.5477pt x 174.1384pt.
+ [6
+
+ <./figures/pup_wall.pdf>]
+<figures/hrp_choices.pdf, id=196, 270.99869pt x 243.73924pt>
 File: figures/hrp_choices.pdf Graphic file (type pdf)
 <use figures/hrp_choices.pdf>
-Package pdftex.def Info: figures/hrp_choices.pdf  used on input line 313.
-(pdftex.def)             Requested size: 202.01915pt x 156.38512pt.
+Package pdftex.def Info: figures/hrp_choices.pdf  used on input line 314.
+(pdftex.def)             Requested size: 193.60545pt x 174.13089pt.
  [7
 
- <./figures/hrp_choices.pdf>]
-Overfull \hbox (1.93436pt too wide) in paragraph at lines 337--337
- [][] 
- []
-
-[8
+ <./figures/hrp_choices.pdf>] [8
 
 ] [9
 
@@ -1058,41 +1029,42 @@ Overfull \hbox (1.93436pt too wide) in paragraph at lines 337--337
 ]
 
 Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `\translate ' on input line 385.
-
-
-Overfull \hbox (0.19997pt too wide) in paragraph at lines 413--413
-[]  
- []
+(hyperref)                removing `\translate ' on input line 376.
 
 [11
 
 ]
-Overfull \hbox (14.23042pt too wide) in paragraph at lines 448--448
-[][]  
- []
+LaTeX Font Info:    Calculating math sizes for size <7.3> on input line 457.
+
+
+LaTeX Font Warning: Font shape `OML/cmm/m/it' in size <3.65> not available
+(Font)              size <5> substituted on input line 457.
+
+
+LaTeX Font Warning: Font shape `OMS/cmsy/m/n' in size <3.65> not available
+(Font)              size <5> substituted on input line 457.
 
 [12
 
-]
-<figures/pup_time_mem.pdf, id=235, 471.2117pt x 174.76894pt>
-File: figures/pup_time_mem.pdf Graphic file (type pdf)
-<use figures/pup_time_mem.pdf>
-Package pdftex.def Info: figures/pup_time_mem.pdf  used on input line 467.
-(pdftex.def)             Requested size: 345.21838pt x 128.03893pt.
- [13
+] [13
 
- <./figures/pup_time_mem.pdf>]
-Overfull \vbox (0.3835pt too high) detected at line 490
- []
-
-[14
+] [14
 
 ] [15
 
-] [16
+]
+<figures/pup_time_mem.pdf, id=308, 461.48788pt x 174.76894pt>
+File: figures/pup_time_mem.pdf Graphic file (type pdf)
+<use figures/pup_time_mem.pdf>
+Package pdftex.def Info: figures/pup_time_mem.pdf  used on input line 560.
+(pdftex.def)             Requested size: 324.56737pt x 122.91609pt.
+ [16
 
-] [17
+ <./figures/pup_time_mem.pdf>] [17
+
+] [18
+
+] [19
 
 ]
 \tf@nav=\write6
@@ -1104,7 +1076,8 @@ Overfull \vbox (0.3835pt too high) detected at line 490
 \tf@snm=\write8
 \openout8 = `discussione.snm'.
 
- (./discussione.aux)
+
+(./discussione.aux)
  ***********
 LaTeX2e <2025-11-01>
 L3 programming layer <2026-01-19>
@@ -1112,7 +1085,7 @@ L3 programming layer <2026-01-19>
 
 
 LaTeX Font Warning: Size substitutions with differences
-(Font)              up to 1.25pt have occurred.
+(Font)              up to 1.35pt have occurred.
 
 
 LaTeX Font Warning: Some font shapes were not available, defaults substituted.
@@ -1121,32 +1094,31 @@ Package rerunfilecheck Info: File `discussione.out' has not changed.
 (rerunfilecheck)             Checksum: 5BCEA9CF7D2D9AECE7CAC4018E9F6C5B;81.
  ) 
 Here is how much of TeX's memory you used:
- 26182 strings out of 469504
- 516873 string characters out of 5470378
- 914327 words of memory out of 5000000
- 54276 multiletter control sequences out of 15000+600000
- 753716 words of font info for 129 fonts, out of 8000000 for 9000
+ 26249 strings out of 469504
+ 517896 string characters out of 5470378
+ 908646 words of memory out of 5000000
+ 54327 multiletter control sequences out of 15000+600000
+ 759085 words of font info for 136 fonts, out of 8000000 for 9000
  14 hyphenation exceptions out of 8191
- 128i,18n,123p,410b,1624s stack positions out of 10000i,1000n,20000p,200000b,200000s
+ 128i,15n,123p,410b,1638s stack positions out of 10000i,1000n,20000p,200000b,200000s
 </usr/share/texmf-dist/fonts/type1/public/amsfonts/cm/cmmi10.pfb></usr/share/
-texmf-dist/fonts/type1/public/amsfonts/cm/cmmi8.pfb></usr/share/texmf-dist/font
-s/type1/public/amsfonts/cm/cmmi9.pfb></usr/share/texmf-dist/fonts/type1/public/
-amsfonts/cm/cmss10.pfb></usr/share/texmf-dist/fonts/type1/public/amsfonts/cm/cm
-ss8.pfb></usr/share/texmf-dist/fonts/type1/public/amsfonts/cm/cmss9.pfb></usr/s
-hare/texmf-dist/fonts/type1/public/amsfonts/cm/cmsy10.pfb></usr/share/texmf-dis
-t/fonts/type1/public/amsfonts/cm/cmsy6.pfb></usr/share/texmf-dist/fonts/type1/p
-ublic/amsfonts/cm/cmsy8.pfb></usr/share/texmf-dist/fonts/type1/public/amsfonts/
-cm/cmsy9.pfb></usr/share/texmf-dist/fonts/type1/public/amsfonts/symbols/msam10.
-pfb></usr/share/texmf-dist/fonts/type1/public/tex-gyre/qhvb.pfb></usr/share/tex
-mf-dist/fonts/type1/public/tex-gyre/qhvr.pfb></usr/share/texmf-dist/fonts/type1
-/public/tex-gyre/qhvri.pfb></usr/share/texmf-dist/fonts/type1/public/cm-super/s
-ftt0800.pfb></usr/share/texmf-dist/fonts/type1/public/cm-super/sftt0900.pfb></u
-sr/share/texmf-dist/fonts/type1/public/cm-super/sftt1000.pfb></usr/share/texmf-
-dist/fonts/type1/public/cm-super/sftt1095.pfb>
-Output written on discussione.pdf (17 pages, 359739 bytes).
+texmf-dist/fonts/type1/public/amsfonts/cm/cmmi9.pfb></usr/share/texmf-dist/font
+s/type1/public/amsfonts/cm/cmss10.pfb></usr/share/texmf-dist/fonts/type1/public
+/amsfonts/cm/cmss8.pfb></usr/share/texmf-dist/fonts/type1/public/amsfonts/cm/cm
+ss9.pfb></usr/share/texmf-dist/fonts/type1/public/amsfonts/cm/cmsy10.pfb></usr/
+share/texmf-dist/fonts/type1/public/amsfonts/cm/cmsy7.pfb></usr/share/texmf-dis
+t/fonts/type1/public/amsfonts/cm/cmsy9.pfb></usr/share/texmf-dist/fonts/type1/p
+ublic/lm/lmtk10.pfb></usr/share/texmf-dist/fonts/type1/public/amsfonts/symbols/
+msam10.pfb></usr/share/texmf-dist/fonts/type1/public/tex-gyre/qhvb.pfb></usr/sh
+are/texmf-dist/fonts/type1/public/tex-gyre/qhvr.pfb></usr/share/texmf-dist/font
+s/type1/public/tex-gyre/qhvri.pfb></usr/share/texmf-dist/fonts/type1/public/cm-
+super/sfrm0800.pfb></usr/share/texmf-dist/fonts/type1/public/cm-super/sftt0800.
+pfb></usr/share/texmf-dist/fonts/type1/public/cm-super/sftt0900.pfb></usr/share
+/texmf-dist/fonts/type1/public/cm-super/sftt1000.pfb>
+Output written on discussione.pdf (19 pages, 379576 bytes).
 PDF statistics:
- 412 PDF objects out of 1000 (max. 8388607)
- 174 compressed objects within 2 object streams
- 36 named destinations out of 1000 (max. 500000)
- 66 words of extra memory for PDF output out of 10000 (max. 10000000)
+ 478 PDF objects out of 1000 (max. 8388607)
+ 189 compressed objects within 2 object streams
+ 40 named destinations out of 1000 (max. 500000)
+ 71 words of extra memory for PDF output out of 10000 (max. 10000000)
 

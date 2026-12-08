@@ -8,7 +8,7 @@ Palette used consistently on every slide:
     gc_noheur  amber   (unguided baseline)
     gc         red     (standard clingo heuristics)
     ga         brown   (ground simulation of Alpha semantics)
-    lc         purple  (lazy, clingo semantics)
+    lc         purple  (lazy, conservative guards)
     la         green   (lazy, Alpha semantics -- this thesis)
     alpha_qh   blue    (external solver Alpha), alpha_dom light blue
 Alpha is deliberately blue so it cannot be mistaken for the red clingo curve.
@@ -61,7 +61,7 @@ plt.rcParams.update({
 })
 
 STYLE = {
-    "gc_noheur":  dict(label="gc_noheur (no heuristic)",   color="#E69F00", marker="X", ls=(0, (1, 1.4))),
+    "gc_noheur":  dict(label="Baseline (no domain heuristic)",   color="#E69F00", marker="X", ls=(0, (1, 1.4))),
     "gc":         dict(label="gc (native ground)",   color="#D62728", marker="o", ls=(0, (5, 1.6))),
     "ga":         dict(label="ga (ground simulation)",    color="#8C564B", marker="^", ls=(0, (3, 1.2))),
     "lc":         dict(label="lc (lazy, conservative)",     color="#9467BD", marker="D", ls=(0, (6, 1.4, 1, 1.4))),
@@ -75,6 +75,10 @@ def series(agg, family, setting, metric, backend="native"):
     be = "alpha-qh" if setting.startswith("alpha") else backend
     s = agg[(agg.family == family) & (agg.setting == setting) & (agg.backend == be)]
     s = s[["size", metric]].dropna().sort_values("size")
+    # LC solves N=100 after timing out at N=80. Preserve missing sizes so
+    # the curve does not imply a successful run through the timeout.
+    if family == "PUP" and setting == "lc":
+        s = s.set_index("size").reindex(range(20, 201, 20)).reset_index()
     return s["size"].to_numpy(), s[metric].to_numpy()
 
 
@@ -118,9 +122,9 @@ def main():
     ax.legend(frameon=False, loc="upper left")
     save(fig, "bsp_solving.pdf")
 
-    # PUP main slide: clingo curves only; Alpha gets a separate reference card.
+    # PUP main slide: total time supports one matched Alpha reference point.
     fig, ax = plt.subplots(figsize=(4.15, 3.65))
-    draw(ax, agg, "PUP", ["gc_noheur", "gc", "la"], "time")
+    draw(ax, agg, "PUP", ["gc_noheur", "gc", "lc", "la"], "time")
     ax.set_xlabel("PUP instance size N")
     ax.set_ylabel("Total time (s)")
     ax.set_title("C++ backend: total time", loc="left", color="#173044")
@@ -130,8 +134,18 @@ def main():
     for variant, first, text_xy in [("gc", 80, (23, 515)), ("gc_noheur", 100, (112, 565))]:
         st = STYLE[variant]
         ax.scatter([first], [600], color=st["color"], marker="^", s=30, zorder=6)
-        ax.annotate(f"{variant}: timeout\nfrom N = {first}", xy=(first, 600), xytext=text_xy,
+        ax.annotate(f"{'Baseline' if variant == 'gc_noheur' else variant}: timeout\nfrom N = {first}", xy=(first, 600), xytext=text_xy,
                     fontsize=7, color="#8F2D32", arrowprops=dict(arrowstyle="-", color="#516777", lw=.7))
+    # Isolated reference at the same instance size and with the same metric.
+    alpha_x, alpha_y = series(agg, "PUP", "alpha", "time")
+    reference = next((float(y) for x, y in zip(alpha_x, alpha_y) if x == 200), None)
+    if reference is not None:
+        ax.scatter([200], [reference], marker="*", s=75,
+                   color=STYLE["alpha"]["color"], edgecolors="white", linewidths=.4,
+                   label="Alpha Qh (N=200)", zorder=8)
+        ax.annotate("Alpha Qh", xy=(200, reference), xytext=(142, 65),
+                    fontsize=7, color=STYLE["alpha"]["color"],
+                    arrowprops=dict(arrowstyle="-", color=STYLE["alpha"]["color"], lw=.7))
     ax.legend(frameon=False, loc="center left", bbox_to_anchor=(0, .59))
     save(fig, "pup_wall.pdf")
 
