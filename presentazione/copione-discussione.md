@@ -71,13 +71,13 @@ Il C++ mantiene i risultati incrementalmente; Prolog offre maggiore espressivit�
 
 **Da dire.**
 Nel Balanced Sum Problem dividiamo i numeri fra due insiemi, con differenza delle somme al massimo uno. L’euristica preferisce il numero libero più grande nell’insieme più leggero.
-A n uguale a centoventi, gc richiede oltre duecentotrentamila scelte; la ne richiede centoventi, senza conflitti, e impiega quattro centesimi di secondo nella ricerca.
+A n uguale a centosessanta, LA C++ completa il run con centosessanta scelte e zero conflitti. Baseline, GC, GA, LC e LA Prolog arrivano invece al limite di tempo. I loro contatori nella tabella sono parziali, registrati all’arresto.
 La guida è disponibile da subito grazie alle guardie Alpha-like e alle somme correnti. Lc lascia invece le scelte al solver.
-Il tempo totale rimane circa centocinquantaquattro secondi, dominato dalla preparazione del programma base. Alpha, che usa lazy grounding anche per il problema, impiega un secondo e sessantatré.
+Il tempo totale di LA C++ è circa cinquecentottanta secondi, dominato dalla preparazione del programma base. Alpha, che usa lazy grounding anche per il problema, impiega due secondi e ventotto. La colonna Max N distingue il risultato su questa istanza dalla dimensione massima risolta nel campione.
 
 **Nota — perché LA parte subito e LC no.** All’inizio i target e i loro complementi sono liberi. LA considera soddisfatto `not c(X)` e legge la somma corrente di C, inizialmente zero: il peso di `b(X)` è quindi X e propone subito il massimo. LC richiede `c(X)` falso; ma allora la regola del problema ha già determinato `b(X)` vero, che non è più un target libero. LC controlla inoltre che le sorgenti aggregate siano assegnate. Nei casi BSP verificati, togliere quest’ultimo controllo lascia comunque zero proposte: il blocco della guardia negativa basta. GC subisce lo stesso blocco dei target, ma le direttive native aggiungono overhead; perciò GC non ha necessariamente la stessa ricerca della Baseline. LC, in questi risultati, ha esattamente le scelte e i conflitti della Baseline.
 
-**Nota sui tempi.** Il grafico misura il solo solving; il riquadro Alpha Qh confronta tempi totali. “Ground + init” è tempo interno fuori dal solving, che comprende grounding e inizializzazione. Non sovrapporre il tempo totale Alpha al grafico del solo solving.
+**Nota sui tempi.** Tutti e tre i grafici misurano il tempo totale con ordinate logaritmiche. A n=120 LA C++ richiede 154,48 s totali, di cui 154,171 fuori dal solving e 0,04 di ricerca: questo esempio spiega il collo di bottiglia. A n=160 il grounding resta dominante. Gli zeri di scelte e conflitti registrati per alcuni timeout non indicano una soluzione senza ricerca: il run non ha completato il lavoro preliminare.
 
 ---
 
@@ -89,7 +89,7 @@ Gc risolve fino a sessanta, poi va in timeout. La risolve tutte le dieci istanze
 Il vantaggio rispetto a gc è dunque anche nella dimensione raggiunta. Rispetto alla simulazione ground ga, la usa circa metà tempo e memoria.
 Alpha risolve tutte le istanze in meno tempo: circa cinquantuno secondi alla dimensione duecento. Anche qui in clingo pesa soprattutto la preparazione.
 
-**Nota.** Il grafico riporta tempi totali e i primi timeout GC/Baseline. La stella blu è Alpha Qh a N=200. LC risolve N=20,40,60,100, ma va in timeout a N=80 e da N=120: la curva è interrotta. Nei quattro casi LC completati non registra proposte euristiche. Il set finisce a N=200; GA e LA hanno ranking diversi per la saturazione dei bias ground.
+**Nota.** Il grafico riporta tempi totali, la serie Alpha Qh completa e LA Prolog. Le frecce indicano il primo timeout di ogni sequenza. LC risolve N=20,40,60,100, ma va in timeout a N=80 e da N=120: i segmenti guidano soltanto l’occhio e il valore al limite non è un tempo di completamento. Nei quattro casi LC completati non registra proposte euristiche. Il set finisce a N=200; GA e LA hanno ranking diversi per la saturazione dei bias ground.
 
 ---
 
@@ -178,3 +178,5 @@ Grazie per l’attenzione, sono a disposizione per le domande.
 | 9 | 92 |
 | 10 | 9 |
 | **Totale** | **796** |
+
+**Contatori nelle tabelle aggiornate.** Choices e Conflicts sono statistiche clasp anche per il backend Prolog. Per i run in timeout sono conteggi parziali a 600 s. Alpha riporta guesses (asterisco), backtrack e backjump; non dispone qui di un contatore direttamente equivalente ai conflitti clasp. La RSS è memoria residente del processo, inclusa la JVM per Alpha. Le misure provengono da un run per configurazione.

@@ -77,10 +77,10 @@
   \end{tikzpicture}}
 % variant tokens coloured like the plots
 \newcommand{\vgcn}{\textcolor{cBaselineText}{\textbf{Baseline}}}
-\newcommand{\vgc}{\callback{cGC}{gc}}
-\newcommand{\vga}{\callback{cGA}{ga}}
-\newcommand{\vlc}{\callback{cLC}{lc}}
-\newcommand{\vla}{\callback{cLA}{la}}
+\newcommand{\vgc}{\textcolor{cGC}{\textbf{GC}}}
+\newcommand{\vga}{\textcolor{cGA}{\textbf{GA}}}
+\newcommand{\vlc}{\textcolor{cLC}{\textbf{LC}}}
+\newcommand{\vla}{\textcolor{cLA}{\textbf{LA}}}
 \newcommand{\valpha}{\textcolor{cAlpha}{\textbf{Alpha}}}
 % table helpers: vertical separators + light shading on alternating columns
 \newcolumntype{V}{!{\color{slate!45}\vrule width .5pt}}
@@ -228,6 +228,9 @@
 \callback{cGA}{undo}: restore free atom state.\end{tabular}}
 \end{column}
 \end{columns}
+\par\smallskip
+{\scriptsize\textbf{Variant names:} G = ground, L = lazy; C = clingo-like, A = Alpha-like.\\
+Baseline: no domain heuristic.}
 \end{frame}
 
 % -------------------------------------------------------------------------
@@ -243,20 +246,21 @@
 \begin{column}{.58\textwidth}
 {\small\heading{At $n=160$}}\par
 {\scriptsize Largest solved by \vla{} C++.}\par\smallskip
-\scriptsize\tablerules\renewcommand{\arraystretch}{1.05}\setlength{\extrarowheight}{1pt}\setlength{\tabcolsep}{3pt}
+\scriptsize\tablerules\renewcommand{\arraystretch}{1.05}\setlength{\extrarowheight}{1pt}\setlength{\tabcolsep}{2.5pt}
 \begin{tabular}{@{}lrrrrr@{}}\toprule
 \textbf{Variant} & \textbf{Total (s)} & \textbf{RSS (MB)} & \textbf{Choices} & \textbf{Confl.} & \textbf{Max $n$}\\\midrule
-\vgcn & \textcolor{conred}{timeout} & 20,215 & --- & --- & 150\\
-\vgc & \textcolor{conred}{timeout} & 20,824 & --- & --- & 130\\
-\vga & \textcolor{conred}{timeout} & 20,558 & --- & --- & 60\\
-\vlc & \textcolor{conred}{timeout} & 20,243 & --- & --- & 150\\
+\vgcn & \textcolor{conred}{timeout} & 20,215 & 446 & 123 & 150\\
+\vgc & \textcolor{conred}{timeout} & 20,824 & 0 & 0 & 130\\
+\vga & \textcolor{conred}{timeout} & 20,558 & 2,046 & 828 & 60\\
+\vlc & \textcolor{conred}{timeout} & 20,243 & 0 & 0 & 150\\
 \rowcolor{panelblue}\vla{} \textbf{C++} & 579.70 & 20,241 & 160 & 0 & 160\\
-\vla{} \textbf{Prolog} & \textcolor{conred}{timeout} & 20,231 & --- & --- & 150\\
+\vla{} \textbf{Prolog} & \textcolor{conred}{timeout} & 20,231 & 0 & 0 & 150\\
 \midrule
-\valpha{} \textbf{Qh} & 2.28 & 363 & --- & --- & 200\\
+\valpha{} \textbf{Qh} & 2.28 & 363 & 160$^{*}$ & --- & 200\\
 \bottomrule\end{tabular}\par\medskip
-{\fontsize{6}{7}\selectfont Timeout: 600 s reached. RSS includes runs stopped at timeout.\\
-Max $n$: largest solved in the tested set. ---: unavailable or unfinished.}
+{\fontsize{6}{7}\selectfont Timeout: 600 s reached. Search counters are partial for timed-out runs.\\
+Max $n$: largest solved in the tested set. ---: unavailable.\\
+$^{*}$Alpha guesses. No comparable conflict count is available.}
 \end{column}
 \end{columns}
 \end{frame}
@@ -270,20 +274,21 @@ Max $n$: largest solved in the tested set. ---: unavailable or unfinished.}
 \begin{column}{.58\textwidth}
 {\small\heading{At $N=200$}}\par
 {\scriptsize Largest solved by \vla{} C++.}\par\smallskip
-\scriptsize\tablerules\renewcommand{\arraystretch}{1.05}\setlength{\extrarowheight}{1pt}\setlength{\tabcolsep}{3pt}
+\scriptsize\tablerules\renewcommand{\arraystretch}{1.05}\setlength{\extrarowheight}{1pt}\setlength{\tabcolsep}{2.5pt}
 \begin{tabular}{@{}lrrrrr@{}}\toprule
 \textbf{Variant} & \textbf{Total (s)} & \textbf{RSS (MB)} & \textbf{Choices} & \textbf{Confl.} & \textbf{Max $N$}\\\midrule
-\vgcn & \textcolor{conred}{timeout} & 9,736 & --- & --- & 80\\
-\vgc & \textcolor{conred}{timeout} & 21,104 & --- & --- & 60\\
+\vgcn & \textcolor{conred}{timeout} & 9,736 & 479,776 & 5,286 & 80\\
+\vgc & \textcolor{conred}{timeout} & 21,104 & 49,690 & 467 & 60\\
 \vga & 444.83 & 25,034 & 399 & 0 & 200\\
-\vlc & \textcolor{conred}{timeout} & 12,987 & --- & --- & 100\\
+\vlc & \textcolor{conred}{timeout} & 12,987 & 77,087 & 1,688 & 100\\
 \rowcolor{panelblue}\vla{} \textbf{C++} & 227.11 & 12,955 & 272 & 26 & 200\\
 \vla{} \textbf{Prolog} & 237.47 & 12,856 & 249 & 54 & 200\\
 \midrule
-\valpha{} \textbf{Qh} & 50.94 & 13,132 & --- & --- & 200\\
+\valpha{} \textbf{Qh} & 50.94 & 13,132 & 1,191$^{*}$ & --- & 200\\
 \bottomrule\end{tabular}\par\medskip
-{\fontsize{6}{7}\selectfont Timeout: 600 s reached. RSS includes runs stopped at timeout.\\
-Max $N$: largest solved in the tested set. ---: unavailable or unfinished.}
+{\fontsize{6}{7}\selectfont Timeout: 600 s reached. Search counters are partial for timed-out runs.\\
+Max $N$: largest solved in the tested set. ---: unavailable.\\
+$^{*}$Alpha guesses. No comparable conflict count is available.}
 \end{column}
 \end{columns}
 \end{frame}
@@ -300,20 +305,21 @@ Max $N$: largest solved in the tested set. ---: unavailable or unfinished.}
 \begin{column}{.58\textwidth}
 {\small\heading{At $N=20$}}\par
 {\scriptsize Largest solved by \vla{} C++.}\par\smallskip
-\scriptsize\tablerules\renewcommand{\arraystretch}{1.05}\setlength{\extrarowheight}{1pt}\setlength{\tabcolsep}{3pt}
+\scriptsize\tablerules\renewcommand{\arraystretch}{1.05}\setlength{\extrarowheight}{1pt}\setlength{\tabcolsep}{2.5pt}
 \begin{tabular}{@{}lrrrrr@{}}\toprule
 \textbf{Variant} & \textbf{Total (s)} & \textbf{RSS (MB)} & \textbf{Choices} & \textbf{Confl.} & \textbf{Max $N$}\\\midrule
 \vgcn & 0.25 & 35 & 3,105 & 456 & 20\\
 \vgc & 0.45 & 50 & 2,397 & 539 & 20\\
 \vga & 0.34 & 45 & 116 & 0 & 20\\
-\vlc & \textcolor{conred}{timeout} & 70 & --- & --- & 16\\
+\vlc & \textcolor{conred}{timeout} & 70 & 17,453,862 & 7,680,797 & 16\\
 \rowcolor{panelblue}\vla{} \textbf{C++} & 0.51 & 50 & 122 & 0 & 20\\
 \vla{} \textbf{Prolog} & 8.11 & 52 & 106 & 0 & 20\\
 \midrule
-\valpha{} \textbf{Qh} & 15.33 & 1,739 & --- & --- & 20\\
+\valpha{} \textbf{Qh} & 15.33 & 1,739 & 2,368$^{*}$ & --- & 20\\
 \bottomrule\end{tabular}\par\medskip
-{\fontsize{6}{7}\selectfont Timeout: 600 s reached. RSS includes runs stopped at timeout.\\
-Max $N$: largest solved in the tested set. ---: unavailable or unfinished.}
+{\fontsize{6}{7}\selectfont Timeout: 600 s reached. Search counters are partial for timed-out runs.\\
+Max $N$: largest solved in the tested set. ---: unavailable.\\
+$^{*}$Alpha guesses. No comparable conflict count is available.}
 \end{column}
 \end{columns}
 \end{frame}
