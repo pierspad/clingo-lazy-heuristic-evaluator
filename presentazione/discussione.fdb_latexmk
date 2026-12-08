@@ -1,5 +1,5 @@
 # Fdb version 4
-["pdflatex"] 1796741645.57486 "discussione.tex" "discussione.pdf" "discussione" 1796741646.47378 0
+["pdflatex"] 1796743774.0469 "discussione.tex" "discussione.pdf" "discussione" 1796743777.26078 0
   "/usr/share/texmf-dist/fonts/enc/dvips/cm-super/cm-super-t1.enc" 1775415801 2971 def0b6c1f0b107b3b936def894055589 ""
   "/usr/share/texmf-dist/fonts/enc/dvips/lm/lm-ec.enc" 1775415801 2375 baa924870cfb487815765f9094cf3728 ""
   "/usr/share/texmf-dist/fonts/enc/dvips/tex-gyre/q-ec.enc" 1775415801 2457 aaabbccba4df2a7f7371410ee4e075a3 ""
@@ -243,14 +243,14 @@
   "/usr/share/texmf-dist/web2c/texmf.cnf" 1775415801 43569 fd570f2fa160877d211e859f687312ba ""
   "/var/lib/texmf/fonts/map/pdftex/updmap/pdftex.map" 1792536555 5385779 47c0c393a77fd4a098bacfd57d66b88a ""
   "/var/lib/texmf/web2c/pdftex/pdflatex.fmt" 1792536537 3086469 f784dfe136cc4a6c75007bac593c4913 ""
-  "discussione.aux" 1796741646.38832 3627 365c4389309090087e75b5d473bb51dd "pdflatex"
-  "discussione.nav" 1796741646.38902 2325 6982c3b51bd8315f03fda5e05f3b8a70 "pdflatex"
-  "discussione.out" 1796741646.38857 81 5bcea9cf7d2d9aece7cac4018e9f6c5b "pdflatex"
-  "discussione.tex" 1796741644.58045 32190 d2c6a5dfe0d1dbdce5bbed5126b3390e ""
-  "figures/bsp_solving.pdf" 1796663647.55999 24036 4137cae107f41bdbaa7c066ccc6f73c5 ""
-  "figures/hrp_choices.pdf" 1796663647.90531 17565 e6378c88afae7eba35d311c455780ef5 ""
-  "figures/pup_time_mem.pdf" 1796663647.80539 20237 23d89f8ab809f322490a685eeff44e31 ""
-  "figures/pup_wall.pdf" 1796663647.6693 18009 f947955edea090545e58109dc0191c77 ""
+  "discussione.aux" 1796743776.7506 3627 365c4389309090087e75b5d473bb51dd "pdflatex"
+  "discussione.nav" 1796743776.75147 2325 6982c3b51bd8315f03fda5e05f3b8a70 "pdflatex"
+  "discussione.out" 1796743776.75092 81 5bcea9cf7d2d9aece7cac4018e9f6c5b "pdflatex"
+  "discussione.tex" 1796743771.8951 32087 ebd436262b611cec14374bffdf5181c3 ""
+  "figures/bsp_total.pdf" 1796743772.75044 21052 6235dd949d630d63d0e58d2d9fb9922a ""
+  "figures/hrp_total.pdf" 1796743773.07084 20531 5952eec619e59af1f50479c5e1e47a3b ""
+  "figures/pup_time_mem.pdf" 1796743773.25144 20301 43c1cc832a0b5d9e277617e6ffbcc0d5 ""
+  "figures/pup_wall.pdf" 1796743772.9133 20040 bfa7d6ef1984ed713fbe67aaae732beb ""
   (generated)
   "discussione.aux"
   "discussione.log"

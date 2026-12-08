@@ -238,10 +238,10 @@
 \begin{columns}[T,onlytextwidth]
 \begin{column}{.54\textwidth}
 \centering
-\includegraphics[width=\linewidth,height=.68\paperheight,keepaspectratio]{figures/bsp_solving.pdf}
+\includegraphics[width=\linewidth,height=.68\paperheight,keepaspectratio]{figures/bsp_total.pdf}
 \end{column}
 \begin{column}{.44\textwidth}
-{\small\heading{At $n=120$} (C++ backend)}\par\smallskip
+{\small\heading{At $n=120$}}\par\smallskip
 \scriptsize\renewcommand{\arraystretch}{1.2}\setlength{\tabcolsep}{3pt}
 \begin{tabular}{@{}lrrr@{}}\toprule
 \textbf{Variant} & \textbf{Choices} & \textbf{Solve} & \textbf{Ground + init}\\\midrule
@@ -249,13 +249,14 @@
 \vgc & 231,260 & 296.6 s & 176.0 s\\
 \rowcolor{timeoutbg}\vga & \multicolumn{3}{c}{\textcolor{conred}{\textbf{Timeout from $n=70$}}}\\
 \vlc & 78,565 & 49.1 s & 166.3 s\\
-\rowcolor{mist}\vla & \accented{120} & \accented{0.04 s} & 154.2 s\\\bottomrule
+\rowcolor{mist}\vla{} C++ & \accented{120} & \accented{0.04 s} & 154.2 s\\
+\vla{} Prolog & 120 & 0.10 s & 163.0 s\\\bottomrule
 \end{tabular}\par\smallskip
-{\footnotesize\vla: zero conflicts.\\
-\vlc: no guidance, Baseline search.}\par\smallskip
 \card[1.45cm]{\footnotesize\heading{Comparison with Alpha}}{%
-\scriptsize At $n=120$, \textbf{total time}:\\
-\vla{} C++ 154.5 s; \valpha{} Qh \textcolor{green}{1.63 s}.}
+\scriptsize\begin{tabular}{@{}llr@{}}
+At $n=120$: & \vla{} C++ & 154.5 s\\
+(total time) & \valpha{} Qh & 1.63 s
+\end{tabular}}
 \end{column}
 \end{columns}
 \end{frame}
@@ -267,7 +268,7 @@
 \includegraphics[width=\linewidth,height=.68\paperheight,keepaspectratio]{figures/pup_wall.pdf}
 \end{column}
 \begin{column}{.44\textwidth}
-{\small\heading{At $N=200$} (C++ backend)}\par\smallskip
+{\small\heading{At $N=200$}}\par\smallskip
 \scriptsize\renewcommand{\arraystretch}{1.2}\setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}lrrr@{}}\toprule
 \textbf{Variant} & \textbf{Total} & \textbf{RSS} & \textbf{Max $N$}\\\midrule
@@ -275,12 +276,14 @@
 \vgc & \textcolor{conred}{timeout} & --- & 60\\
 \vga & 444.8 s & 24.4 GB & 200\\
 \vlc & \textcolor{conred}{timeout} & --- & 100\\
-\rowcolor{panelblue}\vla & \textbf{227.1 s} & \textbf{12.7 GB} & \textbf{200}\\\bottomrule
+\rowcolor{panelblue}\vla{} C++ & \textbf{227.1 s} & \textbf{12.7 GB} & \textbf{200}\\
+\vla{} Prolog & 237.5 s & 12.6 GB & 200\\\bottomrule
 \end{tabular}\par\smallskip
-{\footnotesize Ground + init: \textbf{218.5 s}.}\par\medskip
 \card[1.45cm]{\footnotesize\heading{Comparison with Alpha}}{%
-\scriptsize Qh at $N=200$: \textcolor{green}{50.9 s}, 12.8 GB.\\
-All 10 instances solved.}
+\scriptsize\begin{tabular}{@{}llr@{}}
+At $N=200$: & \vla{} C++ & 227.1 s\\
+(total time) & \valpha{} Qh & 50.9 s
+\end{tabular}}
 \end{column}
 \end{columns}
 \end{frame}
@@ -292,7 +295,7 @@ All 10 instances solved.}
 \noindent{\footnotesize \textcolor{asp}{\textbf{Goal:}} reconfigure items, cabinets and rooms, favoring reuse of existing assignments.}\par\medskip
 \begin{columns}[T,onlytextwidth]
 \begin{column}{.54\textwidth}\centering
-\includegraphics[width=\linewidth,height=.68\paperheight,keepaspectratio]{figures/hrp_choices.pdf}
+\includegraphics[width=\linewidth,height=.68\paperheight,keepaspectratio]{figures/hrp_total.pdf}
 \end{column}
 \begin{column}{.44\textwidth}
 {\small\heading{At $N=20$}}\par\smallskip
@@ -301,14 +304,16 @@ All 10 instances solved.}
 \textbf{Variant} & \textbf{Choices} & \textbf{Confl.} & \textbf{Total}\\\midrule
 \vgcn & 3,105 & 456 & \textcolor{green}{0.25 s}\\
 \vgc & 2,397 & 539 & 0.45 s\\
+\vga & 116 & 0 & 0.34 s\\
+\vlc & --- & --- & \textcolor{conred}{timeout}\\
 \rowcolor{panelblue}\vla{} C++ & 122 & 0 & \textbf{0.51 s}\\
 \vla{} Prolog & 106 & 0 & 8.11 s\\\bottomrule
 \end{tabular}\par\medskip
-{\footnotesize\textbf{No dynamic heuristic aggregates.}\\
-Alpha-like \asp{not} enables preferred placements earlier.}\par\medskip
 \card[1.45cm]{\footnotesize\heading{Comparison with Alpha}}{%
-\scriptsize Qh: 15.33 s; native \texttt{dom}: 1.79 s.\\
-Same $N=20$, two heuristic modes.}
+\scriptsize\begin{tabular}{@{}llr@{}}
+At $N=20$: & \vla{} C++ & 0.51 s\\
+(total time) & \valpha{} Qh & 15.33 s
+\end{tabular}}
 \end{column}
 \end{columns}
 \end{frame}
@@ -325,8 +330,7 @@ Same $N=20$, two heuristic modes.}
 \rowcolor{colshade}\textbf{PUP}\newline$N=200$ & \textcolor{conred}{timeout} & \textcolor{conred}{timeout} & 444.8 s\newline24.4 GB & \textbf{227.1 s}\newline12.7 GB & 237.5 s\newline12.6 GB & \textcolor{green}{\textbf{50.9 s}}\newline12.8 GB\\[1mm]\midrule
 \textbf{HRP}\newline$N=20$ & \textcolor{green}{\textbf{0.25 s}} & 0.45 s & \textbf{0.34 s} & 0.51 s & 8.11 s & 15.33 s\newline(\texttt{dom}: 1.79 s)\\[1mm]\bottomrule
 \end{tabular}\par\smallskip\raggedright
-{\scriptsize Total time per row: \textcolor{green}{\textbf{green bold = fastest}}; \textbf{bold = second fastest}. \textcolor{cBaselineText}{Baseline: no domain heuristic.}\\[.5mm]
-\vga{} omits some placement guards on HRP.}\par\medskip
+{\scriptsize Total time per row: \textcolor{green}{\textbf{green bold = fastest}}; \textbf{bold = second fastest}. \textcolor{cBaselineText}{Baseline: no domain heuristic.}}\par\medskip
 \keybox{\footnotesize
 \begin{itemize}\setlength{\itemsep}{1mm}
 \item \textbf{BSP, max $n$:} \textcolor{cBaselineText}{Baseline 150}, \vgc{} 130, \vga{} 60, \cmpCpp{} 160, \cmpProlog{} 150, \valpha{} 200.

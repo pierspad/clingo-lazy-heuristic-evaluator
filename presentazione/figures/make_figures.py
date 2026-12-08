@@ -61,14 +61,16 @@ plt.rcParams.update({
 })
 
 STYLE = {
-    "gc_noheur":  dict(label="Baseline (no domain heuristic)",   color="#E69F00", marker="X", ls=(0, (1, 1.4))),
-    "gc":         dict(label="gc (native ground)",   color="#D62728", marker="o", ls=(0, (5, 1.6))),
-    "ga":         dict(label="ga (ground simulation)",    color="#8C564B", marker="^", ls=(0, (3, 1.2))),
-    "lc":         dict(label="lc (lazy, conservative)",     color="#9467BD", marker="D", ls=(0, (6, 1.4, 1, 1.4))),
-    "la":         dict(label="la (lazy, Alpha-like)",      color="#1E9E50", marker="s", ls="solid"),
-    "alpha":      dict(label="Alpha (qh)",                 color="#1F5FBF", marker="*", ls="solid"),
-    "alpha_dom":  dict(label="Alpha (dom)",                color="#56B4E9", marker="p", ls=(0, (4, 1.4))),
+    "gc_noheur":  dict(label="Baseline",   color="#E69F00", marker="X", ls=(0, (1, 1.4))),
+    "gc":         dict(label="GC",   color="#D62728", marker="o", ls=(0, (5, 1.6))),
+    "ga":         dict(label="GA",    color="#8C564B", marker="^", ls=(0, (3, 1.2))),
+    "lc":         dict(label="LC",     color="#9467BD", marker="D", ls=(0, (6, 1.4, 1, 1.4))),
+    "la":         dict(label="LA",      color="#1E9E50", marker="s", ls="solid"),
+    "alpha":      dict(label="Alpha Qh",                 color="#1F5FBF", marker="*", ls="solid"),
+    "alpha_dom":  dict(label="Alpha dom",                color="#56B4E9", marker="p", ls=(0, (4, 1.4))),
 }
+
+STYLE["la_prolog"] = dict(label="LA Prolog", color="#6A3C91", marker="v", ls=(0, (2, 1)))
 
 
 def series(agg, family, setting, metric, backend="native"):
@@ -102,56 +104,90 @@ def save(fig, name):
     print("wrote", out.relative_to(REPO))
 
 
+def total_time_chart(agg, tidy, family, filename):
+    """Same metric, limits and censoring convention for all three families.
+
+    Draw the first timeout in each consecutive block at the censoring limit.
+    Its upward arrow denotes a lower bound, not a measured completion time.
+    Keep the next solved sample (notably PUP LC N=100) in the same curve.
+    """
+    import numpy as np
+    fig, ax = plt.subplots(figsize=(4.15, 3.65))
+    settings = ["gc_noheur", "gc", "ga", "lc", "la", "la_prolog", "alpha"]
+    for variant in settings:
+        backend = "alpha-qh" if variant == "alpha" else "prolog" if variant == "la_prolog" else "native"
+        setting = "la" if variant == "la_prolog" else variant
+        raw = tidy[(tidy.machine == "hpc") & (tidy.family == family)
+                   & (tidy.backend == backend) & (tidy.setting == setting)]
+        samples = agg[(agg.family == family) & (agg.backend == backend)
+                      & (agg.setting == setting)].set_index("size")["time"]
+        flags = raw[raw.measure == "timeout"].set_index("size")["value"].astype(float)
+        sizes = sorted(raw["size"].unique())
+        values, censored = [], []
+        previous_timeout = False
+        for size in sizes:
+            if size in samples.index:
+                values.append(float(samples.loc[size]))
+                previous_timeout = False
+            elif size in flags.index and flags.loc[size] > 0:
+                # Avoid a fictitious plateau of completed runs at 600 seconds.
+                values.append(np.nan if previous_timeout else 600.0)
+                if not previous_timeout:
+                    censored.append(size)
+                previous_timeout = True
+            else:
+                values.append(np.nan)
+                previous_timeout = False
+        st = STYLE[variant]
+        ax.plot(sizes, values, color=st["color"], linestyle=st["ls"],
+                linewidth=2 if variant == "la" else 1.3, label=st["label"],
+                zorder=4 if variant == "la" else 3)
+        solved_sizes = [n for n in sizes if n in samples.index]
+        ax.scatter(solved_sizes, [samples.loc[n] for n in solved_sizes],
+                   marker=st["marker"], color=st["color"],
+                   s=24 if variant == "alpha" else 13,
+                   edgecolors="white", linewidths=.35, zorder=5)
+        for size in censored:
+            ax.annotate("", xy=(size, 900), xytext=(size, 600),
+                        arrowprops=dict(arrowstyle="->", color=st["color"], lw=1.2),
+                        zorder=6)
+    ax.set_yscale("log")
+    ax.set_ylim(.1 if family == "PUP" else .015, 1300)
+    ax.set_yticks(([.1] if family == "PUP" else [.02, .1]) + [1, 10, 100, 600])
+    ax.yaxis.set_major_formatter(FuncFormatter(lambda value, _: f"{value:g}"))
+    step = 10 if family == "BSP" else 20 if family == "PUP" else 2
+    maximum = 200 if family != "HRP" else 20
+    ax.set_xlim(step * .65, maximum + step * .4)
+    ax.set_xticks(range(step if family != "BSP" else 20, maximum + 1,
+                       20 if family != "HRP" else 2))
+    ax.set_xlabel(f"{family} instance size " + ("n" if family == "BSP" else "N"))
+    ax.set_ylabel("Total time (s, log scale)")
+    ax.set_title("C++, Prolog and Alpha Qh: total time", loc="left", color="#173044", pad=35)
+    ax.axhline(600, color="#516777", lw=.7, ls=":", zorder=1)
+    ax.text(.99, .98, "600 s limit", transform=ax.transAxes,
+            ha="right", va="top", fontsize=6, color="#516777")
+    from matplotlib.lines import Line2D
+    handles = [Line2D([], [], color=STYLE[v]["color"], linestyle=STYLE[v]["ls"],
+                      marker=STYLE[v]["marker"], markersize=3.5, label="LA C++" if v == "la" else STYLE[v]["label"])
+               for v in settings]
+    ax.legend(handles=handles, frameon=False, loc="lower left", bbox_to_anchor=(0, 1.01),
+              ncol=4, fontsize=6.5, columnspacing=1.6, borderaxespad=0)
+    fig.text(.13, -.015, "Upward arrows: timeout (≥600 s). Lines guide the eye.",
+             fontsize=6, color="#516777")
+    save(fig, filename)
+
+
 def main():
     tidy = pr.load_tidy(REPO / "clingo_hpc_graphs/results.xml")
     agg = pr.aggregate(tidy, "hpc")
 
-    # ---- Slide 7: BSP solving time ------------------------------------
-    fig, ax = plt.subplots(figsize=(4.15, 3.65))
-    draw(ax, agg, "BSP", ["gc", "gc_noheur", "ga", "lc", "la"], "solving")
-    ax.set_xlabel("BSP size n")
-    ax.set_ylabel("Solving time (s)")
-    ax.set_title("C++ backend: solving time", loc="left", color="#173044")
-    ax.annotate("ga: timeout\nfrom n = 70", xy=(60, 136), xytext=(72, 100), fontsize=6,
-                color="#394A58", bbox=dict(boxstyle="round,pad=0.3", fc="#E3E7EB", ec="none"),
-                arrowprops=dict(arrowstyle="-", color="#687783", lw=0.7))
-    ax.annotate("gc: timeout\nfrom n = 140", xy=(130, 180), xytext=(134, 225), fontsize=6,
-                color=STYLE["gc"]["color"], arrowprops=dict(arrowstyle="-", color="#D62728", lw=0.6))
-    ax.text(14, 24, "la: n choices, 0 conflicts", fontsize=6.3, color=STYLE["la"]["color"],
-            fontweight="bold")
-    ax.legend(frameon=False, loc="upper left")
-    save(fig, "bsp_solving.pdf")
-
-    # PUP main slide: total time supports one matched Alpha reference point.
-    fig, ax = plt.subplots(figsize=(4.15, 3.65))
-    draw(ax, agg, "PUP", ["gc_noheur", "gc", "lc", "la"], "time")
-    ax.set_xlabel("PUP instance size N")
-    ax.set_ylabel("Total time (s)")
-    ax.set_title("C++ backend: total time", loc="left", color="#173044")
-    ax.set_ylim(-15, 675)
-    ax.set_xlim(15, 205)
-    ax.set_xticks(range(20, 201, 20))
-    for variant, first, text_xy in [("gc", 80, (23, 515)), ("gc_noheur", 100, (112, 565))]:
-        st = STYLE[variant]
-        ax.scatter([first], [600], color=st["color"], marker="^", s=30, zorder=6)
-        ax.annotate(f"{'Baseline' if variant == 'gc_noheur' else variant}: timeout\nfrom N = {first}", xy=(first, 600), xytext=text_xy,
-                    fontsize=7, color="#8F2D32", arrowprops=dict(arrowstyle="-", color="#516777", lw=.7))
-    # Isolated reference at the same instance size and with the same metric.
-    alpha_x, alpha_y = series(agg, "PUP", "alpha", "time")
-    reference = next((float(y) for x, y in zip(alpha_x, alpha_y) if x == 200), None)
-    if reference is not None:
-        ax.scatter([200], [reference], marker="*", s=75,
-                   color=STYLE["alpha"]["color"], edgecolors="white", linewidths=.4,
-                   label="Alpha Qh (N=200)", zorder=8)
-        ax.annotate("Alpha Qh", xy=(200, reference), xytext=(142, 65),
-                    fontsize=7, color=STYLE["alpha"]["color"],
-                    arrowprops=dict(arrowstyle="-", color=STYLE["alpha"]["color"], lw=.7))
-    ax.legend(frameon=False, loc="center left", bbox_to_anchor=(0, .59))
-    save(fig, "pup_wall.pdf")
+    total_time_chart(agg, tidy, "BSP", "bsp_total.pdf")
+    total_time_chart(agg, tidy, "PUP", "pup_wall.pdf")
+    total_time_chart(agg, tidy, "HRP", "hrp_total.pdf")
 
     # ---- Slide 8: PUP wall time + peak memory -------------------------
     fig, (a1, a2) = plt.subplots(1, 2, figsize=(6.4, 2.35))
-    pup = ["gc", "gc_noheur", "ga", "la", "alpha"]
+    pup = ["gc_noheur", "gc", "ga", "lc", "la", "alpha"]
     draw(a1, agg, "PUP", pup, "time")
     a1.set_title("Total wall-clock time", loc="left", color="#173044")
     a1.set_ylabel("Time (s)")
@@ -165,22 +201,10 @@ def main():
         a.set_xlabel("PUP instance size N")
         a.set_xticks(range(20, 201, 30))
     h, lab = a1.get_legend_handles_labels()
-    fig.legend(h, lab, loc="upper center", ncol=5, frameon=False, bbox_to_anchor=(0.5, 1.08))
+    fig.legend(h, lab, loc="upper center", ncol=6, frameon=False, bbox_to_anchor=(0.5, 1.08))
     fig.tight_layout()
     save(fig, "pup_time_mem.pdf")
 
-    # ---- Slide 9: HRP choices (log) -----------------------------------
-    fig, ax = plt.subplots(figsize=(4.15, 3.65))
-    draw(ax, agg, "HRP", ["gc_noheur", "gc", "la"], "choices")
-    ax.set_yscale("log")
-    ax.yaxis.set_major_formatter(FuncFormatter(
-        lambda v, _p: f"{v:,.0f}" if v < 1e6 else f"{v/1e6:.0f}M"))
-    ax.set_xlabel("HRP instance size (persons N)")
-    ax.set_ylabel("Solver choices (log scale)")
-    ax.set_title("C++ backend: choices to first solution", loc="left", color="#173044")
-    ax.set_xticks(range(2, 21, 2))
-    ax.legend(frameon=False, loc="upper left")
-    save(fig, "hrp_choices.pdf")
 
 
 if __name__ == "__main__":
