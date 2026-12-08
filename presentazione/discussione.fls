@@ -442,8 +442,8 @@ INPUT /usr/share/texmf-dist/fonts/tfm/public/amsfonts/symbols/msbm7.tfm
 INPUT /usr/share/texmf-dist/fonts/tfm/public/tex-gyre/ec-qhvr.tfm
 INPUT /usr/share/texmf-dist/fonts/tfm/public/tex-gyre/ec-qhvri.tfm
 INPUT /usr/share/texmf-dist/fonts/tfm/public/tex-gyre/ec-qhvri.tfm
+INPUT /usr/share/texmf-dist/fonts/tfm/public/lm/ec-lmtk10.tfm
 INPUT /usr/share/texmf-dist/fonts/tfm/public/tex-gyre/ec-qhvb.tfm
-INPUT /usr/share/texmf-dist/fonts/tfm/jknappen/ec/ectt0800.tfm
 INPUT ./figures/pup_wall.pdf
 INPUT ./figures/pup_wall.pdf
 INPUT ./figures/pup_wall.pdf
@@ -496,6 +496,7 @@ INPUT ./figures/pup_time_mem.pdf
 INPUT ./figures/pup_time_mem.pdf
 INPUT /usr/share/texmf-dist/fonts/tfm/jknappen/ec/ecrm1000.tfm
 INPUT /usr/share/texmf-dist/fonts/tfm/jknappen/ec/ecrm0700.tfm
+INPUT /usr/share/texmf-dist/fonts/tfm/public/lm/ec-lmtk10.tfm
 OUTPUT discussione.nav
 OUTPUT discussione.toc
 OUTPUT discussione.snm

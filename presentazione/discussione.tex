@@ -77,10 +77,10 @@
   \end{tikzpicture}}
 % variant tokens coloured like the plots
 \newcommand{\vgcn}{\textcolor{cBaselineText}{\textbf{Baseline}}}
-\newcommand{\vgc}{\textcolor{cGC}{\textbf{\texttt{gc}}}}
-\newcommand{\vga}{\textcolor{cGA}{\textbf{\texttt{ga}}}}
-\newcommand{\vlc}{\textcolor{cLC}{\textbf{\texttt{lc}}}}
-\newcommand{\vla}{\textcolor{cLA}{\textbf{\texttt{la}}}}
+\newcommand{\vgc}{\callback{cGC}{gc}}
+\newcommand{\vga}{\callback{cGA}{ga}}
+\newcommand{\vlc}{\callback{cLC}{lc}}
+\newcommand{\vla}{\callback{cLA}{la}}
 \newcommand{\valpha}{\textcolor{cAlpha}{\textbf{Alpha}}}
 % table helpers: vertical separators + light shading on alternating columns
 \newcolumntype{V}{!{\color{slate!45}\vrule width .5pt}}
@@ -236,27 +236,27 @@
 \begin{frame}{BSP: fast search, expensive base grounding}
 \noindent{\footnotesize \textcolor{asp}{\textbf{Goal:}} partition $\{1,\ldots,n\}$ into two sets whose sums differ by at most one.}\par\medskip
 \begin{columns}[T,onlytextwidth]
-\begin{column}{.54\textwidth}
+\begin{column}{.40\textwidth}
 \centering
 \includegraphics[width=\linewidth,height=.68\paperheight,keepaspectratio]{figures/bsp_total.pdf}
 \end{column}
-\begin{column}{.44\textwidth}
-{\small\heading{At $n=120$}}\par\smallskip
-\scriptsize\renewcommand{\arraystretch}{1.2}\setlength{\tabcolsep}{3pt}
-\begin{tabular}{@{}lrrr@{}}\toprule
-\textbf{Variant} & \textbf{Choices} & \textbf{Solve} & \textbf{Ground + init}\\\midrule
-\vgcn & 78,565 & 44.8 s & 161.3 s\\
-\vgc & 231,260 & 296.6 s & 176.0 s\\
-\rowcolor{timeoutbg}\vga & \multicolumn{3}{c}{\textcolor{conred}{\textbf{Timeout from $n=70$}}}\\
-\vlc & 78,565 & 49.1 s & 166.3 s\\
-\rowcolor{mist}\vla{} C++ & \accented{120} & \accented{0.04 s} & 154.2 s\\
-\vla{} Prolog & 120 & 0.10 s & 163.0 s\\\bottomrule
-\end{tabular}\par\smallskip
-\card[1.45cm]{\footnotesize\heading{Comparison with Alpha}}{%
-\scriptsize\begin{tabular}{@{}llr@{}}
-At $n=120$: & \vla{} C++ & 154.5 s\\
-(total time) & \valpha{} Qh & 1.63 s
-\end{tabular}}
+\begin{column}{.58\textwidth}
+{\small\heading{At $n=160$}}\par
+{\scriptsize Largest solved by \vla{} C++.}\par\smallskip
+\scriptsize\tablerules\renewcommand{\arraystretch}{1.05}\setlength{\extrarowheight}{1pt}\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrr@{}}\toprule
+\textbf{Variant} & \textbf{Total (s)} & \textbf{RSS (MB)} & \textbf{Choices} & \textbf{Confl.} & \textbf{Max $n$}\\\midrule
+\vgcn & \textcolor{conred}{timeout} & 20,215 & --- & --- & 150\\
+\vgc & \textcolor{conred}{timeout} & 20,824 & --- & --- & 130\\
+\vga & \textcolor{conred}{timeout} & 20,558 & --- & --- & 60\\
+\vlc & \textcolor{conred}{timeout} & 20,243 & --- & --- & 150\\
+\rowcolor{panelblue}\vla{} \textbf{C++} & 579.70 & 20,241 & 160 & 0 & 160\\
+\vla{} \textbf{Prolog} & \textcolor{conred}{timeout} & 20,231 & --- & --- & 150\\
+\midrule
+\valpha{} \textbf{Qh} & 2.28 & 363 & --- & --- & 200\\
+\bottomrule\end{tabular}\par\medskip
+{\fontsize{6}{7}\selectfont Timeout: 600 s reached. RSS includes runs stopped at timeout.\\
+Max $n$: largest solved in the tested set. ---: unavailable or unfinished.}
 \end{column}
 \end{columns}
 \end{frame}
@@ -264,26 +264,26 @@ At $n=120$: & \vla{} C++ & 154.5 s\\
 \begin{frame}{PUP: guided search reaches every tested size}
 \noindent{\footnotesize \textcolor{asp}{\textbf{Goal:}} assign zones and sensors to control units within capacity and connection limits.}\par\medskip
 \begin{columns}[T,onlytextwidth]
-\begin{column}{.54\textwidth}\centering
+\begin{column}{.40\textwidth}\centering
 \includegraphics[width=\linewidth,height=.68\paperheight,keepaspectratio]{figures/pup_wall.pdf}
 \end{column}
-\begin{column}{.44\textwidth}
-{\small\heading{At $N=200$}}\par\smallskip
-\scriptsize\renewcommand{\arraystretch}{1.2}\setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}lrrr@{}}\toprule
-\textbf{Variant} & \textbf{Total} & \textbf{RSS} & \textbf{Max $N$}\\\midrule
-\vgcn & \textcolor{conred}{timeout} & --- & 80\\
-\vgc & \textcolor{conred}{timeout} & --- & 60\\
-\vga & 444.8 s & 24.4 GB & 200\\
-\vlc & \textcolor{conred}{timeout} & --- & 100\\
-\rowcolor{panelblue}\vla{} C++ & \textbf{227.1 s} & \textbf{12.7 GB} & \textbf{200}\\
-\vla{} Prolog & 237.5 s & 12.6 GB & 200\\\bottomrule
-\end{tabular}\par\smallskip
-\card[1.45cm]{\footnotesize\heading{Comparison with Alpha}}{%
-\scriptsize\begin{tabular}{@{}llr@{}}
-At $N=200$: & \vla{} C++ & 227.1 s\\
-(total time) & \valpha{} Qh & 50.9 s
-\end{tabular}}
+\begin{column}{.58\textwidth}
+{\small\heading{At $N=200$}}\par
+{\scriptsize Largest solved by \vla{} C++.}\par\smallskip
+\scriptsize\tablerules\renewcommand{\arraystretch}{1.05}\setlength{\extrarowheight}{1pt}\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrr@{}}\toprule
+\textbf{Variant} & \textbf{Total (s)} & \textbf{RSS (MB)} & \textbf{Choices} & \textbf{Confl.} & \textbf{Max $N$}\\\midrule
+\vgcn & \textcolor{conred}{timeout} & 9,736 & --- & --- & 80\\
+\vgc & \textcolor{conred}{timeout} & 21,104 & --- & --- & 60\\
+\vga & 444.83 & 25,034 & 399 & 0 & 200\\
+\vlc & \textcolor{conred}{timeout} & 12,987 & --- & --- & 100\\
+\rowcolor{panelblue}\vla{} \textbf{C++} & 227.11 & 12,955 & 272 & 26 & 200\\
+\vla{} \textbf{Prolog} & 237.47 & 12,856 & 249 & 54 & 200\\
+\midrule
+\valpha{} \textbf{Qh} & 50.94 & 13,132 & --- & --- & 200\\
+\bottomrule\end{tabular}\par\medskip
+{\fontsize{6}{7}\selectfont Timeout: 600 s reached. RSS includes runs stopped at timeout.\\
+Max $N$: largest solved in the tested set. ---: unavailable or unfinished.}
 \end{column}
 \end{columns}
 \end{frame}
@@ -294,26 +294,26 @@ At $N=200$: & \vla{} C++ & 227.1 s\\
 \begin{frame}{HRP: fewer choices, no total-time gain}
 \noindent{\footnotesize \textcolor{asp}{\textbf{Goal:}} reconfigure items, cabinets and rooms, favoring reuse of existing assignments.}\par\medskip
 \begin{columns}[T,onlytextwidth]
-\begin{column}{.54\textwidth}\centering
+\begin{column}{.40\textwidth}\centering
 \includegraphics[width=\linewidth,height=.68\paperheight,keepaspectratio]{figures/hrp_total.pdf}
 \end{column}
-\begin{column}{.44\textwidth}
-{\small\heading{At $N=20$}}\par\smallskip
-\scriptsize\renewcommand{\arraystretch}{1.2}\setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}lrrr@{}}\toprule
-\textbf{Variant} & \textbf{Choices} & \textbf{Confl.} & \textbf{Total}\\\midrule
-\vgcn & 3,105 & 456 & \textcolor{green}{0.25 s}\\
-\vgc & 2,397 & 539 & 0.45 s\\
-\vga & 116 & 0 & 0.34 s\\
-\vlc & --- & --- & \textcolor{conred}{timeout}\\
-\rowcolor{panelblue}\vla{} C++ & 122 & 0 & \textbf{0.51 s}\\
-\vla{} Prolog & 106 & 0 & 8.11 s\\\bottomrule
-\end{tabular}\par\medskip
-\card[1.45cm]{\footnotesize\heading{Comparison with Alpha}}{%
-\scriptsize\begin{tabular}{@{}llr@{}}
-At $N=20$: & \vla{} C++ & 0.51 s\\
-(total time) & \valpha{} Qh & 15.33 s
-\end{tabular}}
+\begin{column}{.58\textwidth}
+{\small\heading{At $N=20$}}\par
+{\scriptsize Largest solved by \vla{} C++.}\par\smallskip
+\scriptsize\tablerules\renewcommand{\arraystretch}{1.05}\setlength{\extrarowheight}{1pt}\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrr@{}}\toprule
+\textbf{Variant} & \textbf{Total (s)} & \textbf{RSS (MB)} & \textbf{Choices} & \textbf{Confl.} & \textbf{Max $N$}\\\midrule
+\vgcn & 0.25 & 35 & 3,105 & 456 & 20\\
+\vgc & 0.45 & 50 & 2,397 & 539 & 20\\
+\vga & 0.34 & 45 & 116 & 0 & 20\\
+\vlc & \textcolor{conred}{timeout} & 70 & --- & --- & 16\\
+\rowcolor{panelblue}\vla{} \textbf{C++} & 0.51 & 50 & 122 & 0 & 20\\
+\vla{} \textbf{Prolog} & 8.11 & 52 & 106 & 0 & 20\\
+\midrule
+\valpha{} \textbf{Qh} & 15.33 & 1,739 & --- & --- & 20\\
+\bottomrule\end{tabular}\par\medskip
+{\fontsize{6}{7}\selectfont Timeout: 600 s reached. RSS includes runs stopped at timeout.\\
+Max $N$: largest solved in the tested set. ---: unavailable or unfinished.}
 \end{column}
 \end{columns}
 \end{frame}
