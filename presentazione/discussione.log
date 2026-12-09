@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026/Arch Linux) (preloaded format=pdflatex 2026.10.21)  9 DEC 2026 01:04
+This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026/Arch Linux) (preloaded format=pdflatex 2026.10.21)  9 DEC 2026 01:27
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -985,7 +985,7 @@ File: umsb.fd 2013/01/14 v3.01 AMS symbols B
 
 ]
 LaTeX Font Info:    Trying to load font information for T1+lmtt on input line 2
-34.
+33.
 
 (/usr/share/texmf-dist/tex/latex/lm/t1lmtt.fd
 File: t1lmtt.fd 2015/05/01 v1.6.1 Font defs for Latin Modern
@@ -995,7 +995,7 @@ File: t1lmtt.fd 2015/05/01 v1.6.1 Font defs for Latin Modern
 <figures/bsp_total.pdf, id=43, 268.18881pt x 274.65158pt>
 File: figures/bsp_total.pdf Graphic file (type pdf)
 <use figures/bsp_total.pdf>
-Package pdftex.def Info: figures/bsp_total.pdf  used on input line 269.
+Package pdftex.def Info: figures/bsp_total.pdf  used on input line 268.
 (pdftex.def)             Requested size: 161.6061pt x 165.50047pt.
  [5
 
@@ -1003,7 +1003,7 @@ Package pdftex.def Info: figures/bsp_total.pdf  used on input line 269.
 <figures/pup_wall.pdf, id=101, 265.30554pt x 274.65158pt>
 File: figures/pup_wall.pdf Graphic file (type pdf)
 <use figures/pup_wall.pdf>
-Package pdftex.def Info: figures/pup_wall.pdf  used on input line 300.
+Package pdftex.def Info: figures/pup_wall.pdf  used on input line 299.
 (pdftex.def)             Requested size: 161.61348pt x 167.30672pt.
  [6
 
@@ -1011,14 +1011,14 @@ Package pdftex.def Info: figures/pup_wall.pdf  used on input line 300.
 <figures/hrp_total.pdf, id=157, 267.20326pt x 274.65158pt>
 File: figures/hrp_total.pdf Graphic file (type pdf)
 <use figures/hrp_total.pdf>
-Package pdftex.def Info: figures/hrp_total.pdf  used on input line 334.
+Package pdftex.def Info: figures/hrp_total.pdf  used on input line 333.
 (pdftex.def)             Requested size: 161.61566pt x 166.12071pt.
  [7
 
  <./figures/hrp_total.pdf>]
 
 LaTeX Font Warning: Font shape `T1/cmtt/b/n' undefined
-(Font)              using `T1/cmtt/m/n' instead on input line 353.
+(Font)              using `T1/cmtt/m/n' instead on input line 352.
 
 [8
 
@@ -1029,20 +1029,20 @@ LaTeX Font Warning: Font shape `T1/cmtt/b/n' undefined
 ]
 
 Package hyperref Warning: Token not allowed in a PDF string (Unicode):
-(hyperref)                removing `\translate ' on input line 393.
+(hyperref)                removing `\translate ' on input line 392.
 
 [11
 
 ]
-LaTeX Font Info:    Calculating math sizes for size <7.3> on input line 474.
+LaTeX Font Info:    Calculating math sizes for size <7.3> on input line 473.
 
 
 LaTeX Font Warning: Font shape `OML/cmm/m/it' in size <3.65> not available
-(Font)              size <5> substituted on input line 474.
+(Font)              size <5> substituted on input line 473.
 
 
 LaTeX Font Warning: Font shape `OMS/cmsy/m/n' in size <3.65> not available
-(Font)              size <5> substituted on input line 474.
+(Font)              size <5> substituted on input line 473.
 
 [12
 
@@ -1056,7 +1056,7 @@ LaTeX Font Warning: Font shape `OMS/cmsy/m/n' in size <3.65> not available
 <figures/pup_time_mem.pdf, id=264, 449.70383pt x 174.76894pt>
 File: figures/pup_time_mem.pdf Graphic file (type pdf)
 <use figures/pup_time_mem.pdf>
-Package pdftex.def Info: figures/pup_time_mem.pdf  used on input line 577.
+Package pdftex.def Info: figures/pup_time_mem.pdf  used on input line 576.
 (pdftex.def)             Requested size: 316.27957pt x 122.91609pt.
  [16
 
@@ -1096,7 +1096,7 @@ Package rerunfilecheck Info: File `discussione.out' has not changed.
 Here is how much of TeX's memory you used:
  26213 strings out of 469504
  516884 string characters out of 5470378
- 909631 words of memory out of 5000000
+ 908631 words of memory out of 5000000
  54291 multiletter control sequences out of 15000+600000
  758772 words of font info for 135 fonts, out of 8000000 for 9000
  14 hyphenation exceptions out of 8191
@@ -1114,7 +1114,7 @@ dist/fonts/type1/public/tex-gyre/qhvri.pfb></usr/share/texmf-dist/fonts/type1/p
 ublic/cm-super/sfrm0800.pfb></usr/share/texmf-dist/fonts/type1/public/cm-super/
 sftt0800.pfb></usr/share/texmf-dist/fonts/type1/public/cm-super/sftt0900.pfb></
 usr/share/texmf-dist/fonts/type1/public/cm-super/sftt1000.pfb>
-Output written on discussione.pdf (19 pages, 365771 bytes).
+Output written on discussione.pdf (19 pages, 365733 bytes).
 PDF statistics:
  430 PDF objects out of 1000 (max. 8388607)
  174 compressed objects within 2 object streams

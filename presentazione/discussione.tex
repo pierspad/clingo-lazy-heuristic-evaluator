@@ -229,15 +229,14 @@
 \end{column}
 \end{columns}
 \par\smallskip
-{\scriptsize\textbf{Variant names:} G = ground, L = lazy; C = clingo-like, A = Alpha-like.\\
-Baseline: no domain heuristic.}
+{\scriptsize\color{slate}\textbf{Variant names:} G = ground, L = lazy; C = clingo-like, A = Alpha-like.}
 \end{frame}
 
 % -------------------------------------------------------------------------
 % Slide 6: BSP Results
 % -------------------------------------------------------------------------
 \begin{frame}{BSP: fast search, expensive base grounding}
-\noindent{\footnotesize \textcolor{asp}{\textbf{Goal:}} partition $\{1,\ldots,n\}$ into two sets whose sums differ by at most one.}\par\medskip
+\noindent{\footnotesize \textcolor{asp}{\textbf{Goal:}} Partition $\{1,\ldots,n\}$ into two sets whose sums differ by at most one.}\par\medskip
 \begin{columns}[T,onlytextwidth]
 \begin{column}{.40\textwidth}
 \centering
@@ -269,7 +268,7 @@ Max $n$: largest solved in the tested set.\\
 \end{frame}
 
 \begin{frame}{PUP: guided search reaches every tested size}
-\noindent{\footnotesize \textcolor{asp}{\textbf{Goal:}} assign zones and sensors to control units within capacity and connection limits.}\par\medskip
+\noindent{\footnotesize \textcolor{asp}{\textbf{Goal:}} Assign zones and sensors to control units within capacity and connection limits.}\par\medskip
 \begin{columns}[T,onlytextwidth]
 \begin{column}{.40\textwidth}\centering
 \includegraphics[width=\linewidth,height=.68\paperheight,keepaspectratio]{figures/pup_wall.pdf}
@@ -303,7 +302,7 @@ Max $N$: largest solved in the tested set.\\
 % Slide 7: HRP Results
 % -------------------------------------------------------------------------
 \begin{frame}{HRP: fewer choices, no total-time gain}
-\noindent{\footnotesize \textcolor{asp}{\textbf{Goal:}} reconfigure items, cabinets and rooms, favoring reuse of existing assignments.}\par\medskip
+\noindent{\footnotesize \textcolor{asp}{\textbf{Goal:}} Reconfigure items, cabinets and rooms, favoring reuse of existing assignments.}\par\medskip
 \begin{columns}[T,onlytextwidth]
 \begin{column}{.40\textwidth}\centering
 \includegraphics[width=\linewidth,height=.68\paperheight,keepaspectratio]{figures/hrp_total.pdf}
@@ -343,7 +342,7 @@ Max $N$: largest solved in the tested set.\\
 \rowcolor{timeoutbg}\textbf{Instance} & \cmpBase & \vgc{} & \vga{} & \cmpCpp & \cmpProlog & \valpha{} \textbf{Qh}\\[1mm]\midrule
 \textbf{BSP}\newline$n=160$ & \textcolor{conred}{timeout}\newline19.7 GB & \textcolor{conred}{timeout}\newline20.3 GB & \textcolor{conred}{timeout}\newline20.1 GB & \textbf{579.7 s}\newline19.8 GB & \textcolor{conred}{timeout}\newline19.8 GB & \textcolor{green}{\textbf{2.28 s}}\newline0.35 GB\\[1mm]\midrule
 \rowcolor{colshade}\textbf{PUP}\newline$N=200$ & \textcolor{conred}{timeout}\newline9.5 GB & \textcolor{conred}{timeout}\newline20.6 GB & 444.8 s\newline24.4 GB & \textbf{227.1 s}\newline12.7 GB & 237.5 s\newline12.6 GB & \textcolor{green}{\textbf{50.9 s}}\newline12.8 GB\\[1mm]\midrule
-\textbf{HRP}\newline$N=20$ & \textcolor{green}{\textbf{0.25 s}}\newline0.03 GB & 0.45 s\newline0.05 GB & \textbf{0.34 s}\newline0.04 GB & 0.51 s\newline0.05 GB & 8.11 s\newline0.05 GB & 15.33 s\newline1.70 GB\newline(\texttt{dom}: 1.79 s)\\[1mm]\bottomrule
+\textbf{HRP}\newline$N=20$ & \textcolor{green}{\textbf{0.25 s}}\newline0.03 GB & 0.45 s\newline0.05 GB & \textbf{0.34 s}\newline0.04 GB & 0.51 s\newline0.05 GB & 8.11 s\newline0.05 GB & 15.33 s\newline1.70 GB\\[1mm]\bottomrule
 \end{tabular}\par\smallskip\raggedright
 {\scriptsize Total time and peak RSS: \textcolor{green}{\textbf{green bold = fastest}}; \textbf{bold = second fastest}.}\par\medskip
 \keybox{\footnotesize
@@ -420,7 +419,7 @@ Reduce copies and explore incremental query evaluation.}}
 % Backup: detailed BSP example
 \begin{frame}[t]{BSP: ground expansion and search trace}
 \centering
-{\footnotesize\textbf{Goal:} partition $\{1,\ldots,n\}$ into $B,C$ with $|\Sigma B-\Sigma C|\leq 1$}\par\vspace{1mm}
+{\footnotesize\textbf{Goal:} Partition $\{1,\ldots,n\}$ into $B,C$ with $|\Sigma B-\Sigma C|\leq 1$}\par\vspace{1mm}
 \aspbox[\fontsize{7}{8.2}\selectfont]{\#heuristic b(X) : x(X), sum\_value(S), S <= \#sum\{Y:c(Y)\}. [4*S+X,true]\\\#heuristic c(X) : x(X), sum\_value(S), S <= \#sum\{Y:b(Y)\}. [4*S+X,true]}\par
 \vspace{.5mm}
 \begin{columns}[T,onlytextwidth]
