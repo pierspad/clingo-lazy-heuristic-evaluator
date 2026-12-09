@@ -141,12 +141,12 @@ Grazie per l’attenzione, sono a disposizione per le domande.
 | Riserva | Scopo e punto da spiegare |
 | --- | --- |
 | B1 — Future work | Automatizzare i porting, ripetere le misure e ottimizzare le query Prolog. Lo store è già indicizzato per firma; migliorare soprattutto join e copie. |
-| B2 — Esempio BSP | La tabella mostra la simulazione ground GA a n=3, non le direttive originali GC. Per la traccia b(3), c(2), c(1), i colori cumulativi indicano i bound che diventano veri. Non sono scelte di un solo bound. |
+| B2 — Esempio BSP | La sequenza b(3), c(2), c(1) mostra come la somma corrente cambia il peso della scelta successiva. Il conteggio di oltre un milione di direttive riguarda la simulazione ground GA a n=100. |
 | B3 — Disegno sperimentale | Esplicitare le varianti e i budget. GA è una simulazione specifica; LC usa guardie conservative e non replica tutta la valutazione nativa. |
-| B4 — Sintassi | Mostrare come la stessa politica è scritta nel DSL e come clausola Prolog. Due template generano 2n candidati, oltre agli atomi del problema. |
+| B4 — Sintassi | Partire dalla direttiva clingo mostrata in alto e leggere i due porting sotto: template C++ e regola Prolog. Entrambi adottano la lettura Alpha-like, quindi cambia quando le condizioni si applicano. La traduzione è manuale. Due template generano 2n candidati, oltre agli atomi del problema. |
 | B5 — Ranking e saturazione | Alpha ordina per livello globale e poi peso. Il porting HRP li appiattisce nel peso; la priorità nativa di una direttiva non sostituisce quel livello globale. Il limite di 32.767 è del bias ground. |
 | B6 — Risorse PUP | Approfondimento GA/LA: tempo e RSS, con Alpha come sistema esterno. Circa metà memoria a N=200; non dedurre una frontiera oltre la maggiore istanza disponibile. |
-| B7 — Costi dei backend | Il timer decide esclude la manutenzione nativa in propagate/undo. I valori sono per chiamata; il numero medio di risposte Prolog non coincide con le scelte del solver. |
+| B7 — Costi dei backend | Il timer decide esclude la manutenzione nativa in propagate/undo. I valori sono per chiamata, espressi in microsecondi per evitare molti zeri decimali. La tabella non misura il costo totale dei backend. |
 | B8 — Alpha | Separare Alpha senza euristiche, Qh e dom. I conteggi mostrano che anche con lazy grounding la guida cambia molto le istanze risolte. |
 | B9 — Guardie HRP | Mostrare quali guardie GA elimina e perché questo limita il confronto con LA. |
 | B10 — BSP compatto | Separare qualità della codifica e costo della rappresentazione euristica. Con la codifica compatta la Baseline risolve n=200 in 0,004 s interni; le direttive GC aggiungono oltre otto milioni di regole, LA solo due. Non mescolare questi timer interni con quelli esterni delle slide principali. |
