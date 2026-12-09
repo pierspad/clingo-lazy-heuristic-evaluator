@@ -8,6 +8,7 @@
 \definecolor{navy}{HTML}{163F78}
 \definecolor{green}{HTML}{006F67}
 \definecolor{mist}{HTML}{E8F4F1}
+\definecolor{paleochre}{HTML}{FAF1D8}
 \definecolor{panelblue}{HTML}{EDF5FB}
 \definecolor{conred}{HTML}{8F2D32}
 \definecolor{cbDecide}{HTML}{6A3C91}
@@ -81,6 +82,9 @@
 \newcommand{\vga}{\textcolor{cGA}{\textbf{GA}}}
 \newcommand{\vlc}{\textcolor{cLC}{\textbf{LC}}}
 \newcommand{\vla}{\textcolor{cLA}{\textbf{LA}}}
+\newcommand{\alphaName}{\textcolor{cAlpha}{Alpha}}
+\newcommand{\clingoName}{\textcolor{cGA}{clingo}}
+\newcommand{\ClingoName}{\textcolor{cGA}{clingo}}
 \newcommand{\valpha}{\textcolor{cAlpha}{\textbf{Alpha}}}
 % table helpers: vertical separators + light shading on alternating columns
 \newcolumntype{V}{!{\color{slate!45}\vrule width .5pt}}
@@ -92,6 +96,24 @@
   box/.style={draw=slate,rounded corners=2pt,minimum height=8mm,align=center,inner xsep=3.5mm},
   flow/.style={-{Stealth},thick,draw=slate}
 }
+
+\newcommand{\titlecard}[3][2.45cm]{%
+  \noindent\begin{tikzpicture}
+    \node[fill=white,rounded corners=2pt,inner xsep=3.5mm,inner ysep=2.4mm,
+          text width=\dimexpr\linewidth-7mm\relax,minimum height=#1,
+          anchor=north west,align=left,
+          path picture={\fill[panelblue] (path picture bounding box.north west)
+            rectangle ([yshift=-8mm]path picture bounding box.north east);}] (c)
+          {#2\\[1.2mm]{\footnotesize #3}};
+  \end{tikzpicture}}
+\newcommand{\titlekeybox}[1]{%
+  \noindent\begin{tikzpicture}
+    \node[fill=white,rounded corners=2pt,inner xsep=4mm,inner ysep=2.4mm,
+          text width=\dimexpr\textwidth-8mm\relax,align=left,
+          path picture={\fill[panelblue] (path picture bounding box.north west)
+            rectangle ([yshift=-8mm]path picture bounding box.north east);}] {#1};
+  \end{tikzpicture}}
+
 
 \begin{document}
 
@@ -131,67 +153,39 @@
 % -------------------------------------------------------------------------
 % Slide 2: Context — ASP, domain heuristics, and two engine paradigms
 % -------------------------------------------------------------------------
-\begin{frame}{ASP, domain heuristics, and solver architectures}
-\noindent{\footnotesize\textbf{Answer Set Programming} models hard combinatorial problems declaratively.\\\textbf{Domain heuristics} guide the solver on \emph{which search-tree branch to explore first}.}\par\smallskip
-\begingroup\colorlet{mist}{panelblue}
+\begin{frame}[t]{Solver architectures and heuristic semantics}
+\vspace{-1mm}
 \begin{columns}[T,onlytextwidth]
 \begin{column}{.485\textwidth}
-\card[3.45cm]{\heading{Ground-and-solve} \textcolor{slate}{(e.g.\ clingo)}}{%
+\card[1.65cm]{\heading{Ground-and-solve} (\clingoName{})}{%
 \begin{tikzpicture}[font=\fontsize{6.6}{7.6}\selectfont,node distance=3.8mm]
   \node[box,fill=white,minimum height=6.0mm,inner xsep=1.5mm] (ng) {Non-ground\\[-.5mm]ASP};
   \node[box,fill=white,minimum height=6.0mm,inner xsep=1.5mm,right=of ng] (gr) {\textbf{Grounder}\\[-.5mm]instantiate rules};
   \node[box,fill=white,minimum height=6.0mm,inner xsep=1.5mm,right=of gr] (sv) {\textbf{Solver}\\[-.5mm]CDCL search};
   \draw[flow] (ng)--(gr);
   \draw[flow] (gr)--(sv);
-\end{tikzpicture}\\[1.6mm]
-\textcolor{green}{\textbf{Pro:}} fast CDCL search and pruning.\\[.8mm]
-\textcolor{conred}{\textbf{Con:}} aggregate-dependent heuristic weights can require many ground instances (memory \& time blowup).}
+\end{tikzpicture}\\[1mm]
+\textcolor{green}{\textbf{Pro:}} efficient search and propagation.\\[.8mm]
+\textcolor{conred}{\textbf{Con:}} grounding all rules in advance can require substantial time and memory.}
 \end{column}
 \begin{column}{.485\textwidth}
-\card[3.45cm]{\heading{Lazy grounding} \textcolor{slate}{(e.g.\ Alpha)}}{%
+\card[1.65cm]{\heading{Lazy grounding} (\alphaName{})}{%
 \begin{tikzpicture}[font=\fontsize{6.6}{7.6}\selectfont,node distance=3.8mm]
   \node[box,fill=white,minimum height=6.0mm,inner xsep=1.8mm] (ng2) {Non-ground\\[-.5mm]ASP};
   \node[box,fill=white,minimum height=6.0mm,inner xsep=2.0mm,right=of ng2] (lz) {\textbf{Interleaved}\\[-.5mm]ground on demand + search};
   \draw[flow] (ng2)--(lz);
-\end{tikzpicture}\\[1.6mm]
-\textcolor{green}{\textbf{Pro:}} instantiates rules only when needed during search, avoiding heuristic blowup.\\[.8mm]
-\textcolor{conred}{\textbf{Con:}} higher per-step search overhead than a mature ground-and-solve engine.}
+\end{tikzpicture}\\[1mm]
+\textcolor{green}{\textbf{Pro:}} grounding only needed rules reduces initial time and memory.\\[.8mm]
+\textcolor{conred}{\textbf{Con:}} extra grounding work during search.}
 \end{column}
-\end{columns}\endgroup\smallskip
-\keybox{\footnotesize\textbf{Goal of this thesis:} evaluate dynamic declarative heuristics \textbf{lazily during search inside clingo}, combining \texttt{clasp}'s search speed with lazy heuristic evaluation.}
-\end{frame}
-
-% -------------------------------------------------------------------------
-% Slide 3: Problem — Why dynamic heuristics blow up: BSP
-% -------------------------------------------------------------------------
-
-
-% -------------------------------------------------------------------------
-% Slide 4: Second obstacle — Reading a partial assignment: two semantics
-% -------------------------------------------------------------------------
-\begin{frame}[t]{How are heuristics interpreted?}
-\vspace{1mm}
+\end{columns}\par\vspace{1mm}
 \centering\footnotesize\tablerules
 \begin{tabular}{>{\raggedright\arraybackslash}p{3.0cm}V>{\raggedright\arraybackslash}p{4.8cm}V>{\raggedright\arraybackslash}p{4.8cm}}
 \toprule
-\textbf{Expression} & \textcolor{cGA}{\textbf{Clingo semantics}} & \accented{Alpha-like semantics}\\[1.5mm]\midrule
+\textbf{Expression} & \textcolor{cGA}{\textbf{\ClingoName{} semantics}} & \textcolor{cAlpha}{\textbf{Alpha-like semantics}}\\[1.5mm]\midrule
 \rule{0pt}{3.0ex}\asp{not C}\newline{\scriptsize $C$: a ground atom} & satisfied when $C$ is \textbf{false} & satisfied when $C$ is \textbf{false or free}\\[2.0mm]\midrule
-\rowcolor{colshade}\rule{0pt}{3.0ex}Aggregate bindings\newline\asp{\#sum}, \asp{\#count}\newline\asp{\#min}, \asp{\#max} & In \textbf{LC}, evaluate the aggregate only when \textbf{all involved atoms are assigned true or false}. & Compute the aggregate from the atoms that are \textbf{currently true}.\\[2.0mm]\bottomrule
-\end{tabular}\par\vspace{4mm}
-\begin{columns}[T,onlytextwidth]
-\begin{column}{.485\textwidth}
-\card[3.0cm]{\strut\heading{BSP and PUP: earlier choices}}{%
-\parbox[t][1.85cm][t]{\linewidth}{\raggedright
-\textcolor{cGA}{\textbf{Clingo semantics:}} the negative guard holds after the problem rules have already fixed the target.\par\smallskip
-\accented{Alpha-like semantics:} guide free targets with current aggregate values.}}
-\end{column}
-\begin{column}{.485\textwidth}
-\card[3.0cm]{\strut\heading{HRP: placement guards}}{%
-\parbox[t][1.85cm][t]{\linewidth}{\raggedright
-\textcolor{cGA}{\textbf{Clingo semantics:}} reuse rules can apply, while negative guards delay placement guidance.\par\smallskip
-\accented{Alpha-like semantics:} guide placements earlier. No dynamic heuristic aggregates.}}
-\end{column}
-\end{columns}
+\rowcolor{colshade}\rule{0pt}{3.0ex}Aggregate bindings\newline\asp{\#sum}, \asp{\#count}\newline\asp{\#min}, \asp{\#max} & An equality binding requires a \textbf{determined aggregate value}. & Compute the aggregate from the atoms that are \textbf{currently true}.\\[2.0mm]\bottomrule
+\end{tabular}
 \end{frame}
 
 % -------------------------------------------------------------------------
@@ -201,12 +195,12 @@
 \noindent{\footnotesize Heuristics are stored as terms (\textcolor{green}{\textbf{C++}}) or strings (\textcolor{cbDecide}{\textbf{Prolog}}) in facts that gringo treats as data.\\In \callback{cLC}{init}, the custom \callback{asp}{Heuristic} propagator builds its runtime structures.}\par\smallskip
 \centering
 \begin{tikzpicture}[font=\footnotesize]
-\node[box,fill=mist,minimum height=2.15cm,minimum width=1.6cm] (solver) at (0,-.8) {\textbf{clingo}};
+\node[box,fill=paleochre,minimum height=2.15cm,minimum width=1.6cm] (solver) at (0,-.8) {\textbf{\clingoName{}}};
 \node[box,minimum width=1.4cm] (init) at (-3.5,-.8) {\callback{cLC}{init}\\{\scriptsize parse descriptions,}\\{\scriptsize map solver literals}};
 \draw[flow] (init)--(solver);
 \foreach \y/\name/\event/\clr in {
 0/propagate/a watched literal is assigned/cAlpha,
--.8/decide/clingo needs a choice/cbChoice,
+-.8/decide/\clingoName{} needs a choice/cbChoice,
 -1.6/undo/backtracking/cGA}{
 \node[box,minimum width=2.4cm,minimum height=5mm] (c\name) at (5.6,\y) {\strut\callback{\clr}{\name}};
 \draw[{Stealth}-{Stealth},thick,draw=slate] (solver.east |- c\name.west)--node[midway,above=1.2mm,font=\scriptsize,fill=white,inner sep=1pt]{\event}(c\name.west);
@@ -229,7 +223,7 @@
 \end{column}
 \end{columns}
 \par\smallskip
-{\scriptsize\color{slate}\textbf{Variant names:} G = ground, L = lazy; C = clingo-like, A = Alpha-like.}
+{\scriptsize\color{slate}\textbf{Variant names:} G = ground, L = lazy; C = \clingoName{}-like, A = \alphaName{}-like.}
 \end{frame}
 
 % -------------------------------------------------------------------------
@@ -252,16 +246,17 @@
 \vgc & \textcolor{conred}{timeout} & 20,824 & 0 & 0 & 130\\
 \vga & \textcolor{conred}{timeout} & 20,558 & 2,046 & 828 & 60\\
 \vlc & \textcolor{conred}{timeout} & 20,243 & 0 & 0 & 150\\
-\rowcolor{panelblue}\vla{} \textbf{C++} & 579.70 & 20,241 & 160 & 0 & 160\\
+\vla{} \textbf{C++} & \textbf{579.70} & 20,241 & 160 & 0 & 160\\
 \vla{} \textbf{Prolog} & \textcolor{conred}{timeout} & 20,231 & 0 & 0 & 150\\
 \midrule
-\valpha{} \textbf{Qh} & 2.28 & 363 & 160 & --- & 200\\
+\valpha{} \textbf{Qh} & \textcolor{green}{\textbf{2.28}} & 363 & 160 & --- & 200\\
 \bottomrule\end{tabular}\par\medskip
 {\fontsize{6}{7}\selectfont\renewcommand{\arraystretch}{1}\setlength{\extrarowheight}{0pt}%
 \begin{tabular}{@{}l@{}}
 Timeout: 600 s reached. Search counters are partial for timed-out runs.\\
 Max $n$: largest solved in the tested set.\\
----: unavailable.
+---: unavailable.\\
+Total time: \textcolor{green}{\textbf{green bold = fastest}}; \textbf{bold = second fastest}.
 \end{tabular}}
 \end{column}
 \end{columns}
@@ -283,16 +278,17 @@ Max $n$: largest solved in the tested set.\\
 \vgc & \textcolor{conred}{timeout} & 21,104 & 49,690 & 467 & 60\\
 \vga & 444.83 & 25,034 & 399 & 0 & 200\\
 \vlc & \textcolor{conred}{timeout} & 12,987 & 77,087 & 1,688 & 100\\
-\rowcolor{panelblue}\vla{} \textbf{C++} & 227.11 & 12,955 & 272 & 26 & 200\\
+\vla{} \textbf{C++} & \textbf{227.11} & 12,955 & 272 & 26 & 200\\
 \vla{} \textbf{Prolog} & 237.47 & 12,856 & 249 & 54 & 200\\
 \midrule
-\valpha{} \textbf{Qh} & 50.94 & 13,132 & 1,191 & --- & 200\\
+\valpha{} \textbf{Qh} & \textcolor{green}{\textbf{50.94}} & 13,132 & 1,191 & --- & 200\\
 \bottomrule\end{tabular}\par\medskip
 {\fontsize{6}{7}\selectfont\renewcommand{\arraystretch}{1}\setlength{\extrarowheight}{0pt}%
 \begin{tabular}{@{}l@{}}
 Timeout: 600 s reached. Search counters are partial for timed-out runs.\\
 Max $N$: largest solved in the tested set.\\
----: unavailable.
+---: unavailable.\\
+Total time: \textcolor{green}{\textbf{green bold = fastest}}; \textbf{bold = second fastest}.
 \end{tabular}}
 \end{column}
 \end{columns}
@@ -313,11 +309,11 @@ Max $N$: largest solved in the tested set.\\
 \scriptsize\tablerules\renewcommand{\arraystretch}{1.05}\setlength{\extrarowheight}{1pt}\setlength{\tabcolsep}{2.5pt}
 \begin{tabular}{@{}lrrrrr@{}}\toprule
 \textbf{Variant} & \textbf{Total (s)} & \textbf{RSS (MB)} & \textbf{Choices} & \textbf{Confl.} & \textbf{Max $N$}\\\midrule
-\vgcn & 0.25 & 35 & 3,105 & 456 & 20\\
+\vgcn & \textcolor{green}{\textbf{0.25}} & 35 & 3,105 & 456 & 20\\
 \vgc & 0.45 & 50 & 2,397 & 539 & 20\\
-\vga & 0.34 & 45 & 116 & 0 & 20\\
+\vga & \textbf{0.34} & 45 & 116 & 0 & 20\\
 \vlc & \textcolor{conred}{timeout} & 70 & 17.5 mln & 7.68 mln & 16\\
-\rowcolor{panelblue}\vla{} \textbf{C++} & 0.51 & 50 & 122 & 0 & 20\\
+\vla{} \textbf{C++} & 0.51 & 50 & 122 & 0 & 20\\
 \vla{} \textbf{Prolog} & 8.11 & 52 & 106 & 0 & 20\\
 \midrule
 \valpha{} \textbf{Qh} & 15.33 & 1,739 & 2,368 & --- & 20\\
@@ -326,7 +322,8 @@ Max $N$: largest solved in the tested set.\\
 \begin{tabular}{@{}l@{}}
 Timeout: 600 s reached. Search counters are partial for timed-out runs.\\
 Max $N$: largest solved in the tested set.\\
----: unavailable.
+---: unavailable.\\
+Total time: \textcolor{green}{\textbf{green bold = fastest}}; \textbf{bold = second fastest}.
 \end{tabular}}
 \end{column}
 \end{columns}
@@ -336,7 +333,8 @@ Max $N$: largest solved in the tested set.\\
 % Slide 8: Backends and comparison with Alpha
 % -------------------------------------------------------------------------
 \begin{frame}{Comparison with Alpha}
-\noindent{\scriptsize Same instance for all systems: largest size solved by \cmpCpp{} in each family.}\par\smallskip
+\vspace{-1.5mm}
+\noindent{\scriptsize Same instance for all systems: largest size solved by \cmpCpp{} in each family.}\par\vspace{0.6mm}
 \centering\footnotesize\tablerules\setlength{\tabcolsep}{3pt}\setlength{\extrarowheight}{5pt}
 \begin{tabular}{>{\raggedright\arraybackslash}p{1.35cm}V>{\raggedright\arraybackslash}p{1.65cm}V>{\raggedright\arraybackslash}p{1.25cm}V>{\raggedright\arraybackslash}p{1.45cm}V>{\raggedright\arraybackslash}p{1.85cm}V>{\raggedright\arraybackslash}p{1.95cm}V>{\raggedright\arraybackslash}p{2.35cm}}
 \toprule
@@ -344,29 +342,45 @@ Max $N$: largest solved in the tested set.\\
 \textbf{BSP}\newline$n=160$ & \textcolor{conred}{timeout}\newline19.7 GB & \textcolor{conred}{timeout}\newline20.3 GB & \textcolor{conred}{timeout}\newline20.1 GB & \textbf{579.7 s}\newline19.8 GB & \textcolor{conred}{timeout}\newline19.8 GB & \textcolor{green}{\textbf{2.28 s}}\newline0.35 GB\\[1mm]\midrule
 \rowcolor{colshade}\textbf{PUP}\newline$N=200$ & \textcolor{conred}{timeout}\newline9.5 GB & \textcolor{conred}{timeout}\newline20.6 GB & 444.8 s\newline24.4 GB & \textbf{227.1 s}\newline12.7 GB & 237.5 s\newline12.6 GB & \textcolor{green}{\textbf{50.9 s}}\newline12.8 GB\\[1mm]\midrule
 \textbf{HRP}\newline$N=20$ & \textcolor{green}{\textbf{0.25 s}}\newline0.03 GB & 0.45 s\newline0.05 GB & \textbf{0.34 s}\newline0.04 GB & 0.51 s\newline0.05 GB & 8.11 s\newline0.05 GB & 15.33 s\newline1.70 GB\\[1mm]\bottomrule
-\end{tabular}\par\smallskip\raggedright
-{\scriptsize Total time and peak RSS: \textcolor{green}{\textbf{green bold = fastest}}; \textbf{bold = second fastest}.}\par\medskip
-{\footnotesize\raggedright
-\heading{BSP and PUP: the base program still has to be grounded}\par\smallskip
-Lazy heuristics reduce clingo's cost, but Alpha also grounds the problem lazily.\par\medskip
-\heading{HRP: evaluating the heuristic can cost more than the search saves}\par\smallskip
-C++ maintains the ranking incrementally. Prolog repeats relational queries at each decision.\par}
+\end{tabular}\par\vspace{0.6mm}\raggedright
+{\scriptsize Total time and peak RSS: \textcolor{green}{\textbf{green bold = fastest}}; \textbf{bold = second fastest}.}\par\vspace{0.6mm}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.485\textwidth}
+\card[1.75cm]{\strut\heading{Large base grounding: BSP and PUP}}{%
+\textbf{\alphaName{} performs better on both families.} Making only the heuristics lazy leaves \textbf{\clingoName{}} with the cost of grounding the problem.}
+\end{column}
+\begin{column}{.485\textwidth}
+\card[1.75cm]{\strut\heading{Small base grounding: HRP}}{%
+\textbf{\ClingoName{} is faster and uses less memory.} Its baseline already solves HRP efficiently, leaving little room for extra heuristic evaluation.}
+\end{column}
+\end{columns}
 \end{frame}
 
 % -------------------------------------------------------------------------
 % Slide 9: Main findings & Contribution
 % -------------------------------------------------------------------------
-\begin{frame}{Conclusions}
-\heading{A lazy heuristic propagator for clingo}\par\smallskip
-{\footnotesize A working propagator with C++ and SWI-Prolog backends.\\
-On BSP, two templates replace 1,010,200 ground heuristic directives ($n=100$).}\par\bigskip
-\heading{PUP: lower time and memory at the same instance size}\par\smallskip
-{\footnotesize At $N=200$, \vla{} C++ uses about half the time and memory of \vga{}:\\
-\textbf{227 s and 12.7 GB}, compared with \textbf{445 s and 24.4 GB}.}\par\bigskip
-\heading{The remaining costs still matter}\par\smallskip
-{\footnotesize Grounding the base program remains expensive on BSP and PUP.\\
-On HRP, fewer choices do not produce a lower total time than the Baseline.}\par\bigskip
-{\footnotesize\textbf{Next steps:} automate translation and validate on more instances.}
+\begin{frame}[t]{Conclusions}
+\vspace{-1mm}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{.485\textwidth}
+\titlecard[3.35cm]{\strut\heading{Avoid heuristic expansion}}{%
+\parbox[t][2.25cm][t]{\linewidth}{\raggedright
+Lazy evaluation avoids the combinatorial expansion of heuristic directives.\par\medskip
+On PUP, \clingoName{} solves larger tested instances with less time and memory. Base program grounding remains a bottleneck.}}
+\end{column}
+\begin{column}{.485\textwidth}
+\titlecard[3.35cm]{\strut\heading{Guide choices at the right time}}{%
+\parbox[t][2.25cm][t]{\linewidth}{\raggedright
+\textcolor{cAlpha}{Alpha-like semantics} lets heuristics guide choices on atoms that are still free.\par\medskip
+Current aggregate values make guidance available during search.\\[.8mm]
+Waiting for a fixed value can delay it until the relevant choice is already made.}}
+\end{column}
+\end{columns}\par\vspace{1mm}
+\titlekeybox{\heading{The benefit must outweigh the evaluation overhead}\\[1mm]
+{\footnotesize Fewer choices do not always mean faster solving.\\[.8mm]
+Preparing and evaluating heuristics can cost more than the search time they save.\\[1.2mm]
+\textcolor{green}{\textbf{C++}} is faster, but requires a dedicated DSL with more limited expressiveness.\\[.8mm]
+\textcolor{cbDecide}{\textbf{Prolog}} expresses heuristics naturally as rules, reusing an existing inference engine at the cost of repeated queries.}}
 \end{frame}
 
 % -------------------------------------------------------------------------
@@ -400,20 +414,20 @@ On HRP, fewer choices do not produce a lower total time than the Baseline.}\par\
 \begin{column}{.32\textwidth}
 \card[3.7cm]{\strut\heading{Translation}}{%
 \parbox[t][2.5cm][t]{\linewidth}{\raggedright
-Automate translation of supported \asp{\#heuristic} policies.\par\medskip
-Check guards, levels and aggregates.}}
+Translate supported \asp{\#heuristic} rules automatically.\par\medskip
+Preserve when conditions apply and how candidates are ranked.}}
 \end{column}
 \begin{column}{.32\textwidth}
 \card[3.7cm]{\strut\heading{Validation}}{%
 \parbox[t][2.5cm][t]{\linewidth}{\raggedright
-Repeat runs and measure variability.\par\medskip
-Expand validated instance sets and compare base encodings.}}
+Repeat measurements and test more instances.\par\medskip
+Separate heuristic benefits from the effect of the problem encoding.}}
 \end{column}
 \begin{column}{.32\textwidth}
 \card[3.7cm]{\strut\heading{Prolog cost}}{%
 \parbox[t][2.5cm][t]{\linewidth}{\raggedright
-Optimize joins in heuristic queries.\par\medskip
-Reduce copies and explore incremental query evaluation.}}
+Reduce joins and data copying in queries.\par\medskip
+Reuse results when their dependencies have not changed.}}
 \end{column}
 \end{columns}
 \end{frame}
@@ -432,7 +446,7 @@ Reduce copies and explore incremental query evaluation.}}
 \setlength{\tabcolsep}{2.5pt}\renewcommand{\arraystretch}{1.13}
 \begin{tabular}[t]{@{}lrrr@{}}
 \toprule
-\textbf{\textsf{Guard}} & \asp{b(1)} & \asp{b(2)} & \textcolor{ink}{b(3)}\\\midrule
+\textbf{\textsf{Bound}} & \asp{b(1)} & \asp{b(2)} & \textcolor{ink}{b(3)}\\\midrule
 \rowcolor{cAlpha!14}$0\leq\Sigma C$ & [1] & [2] & \textcolor{ink}{[3]}\\
 \rowcolor{cLA!16}$1\leq\Sigma C$ & [5] & [6] & [7]\\
 \rowcolor{cLA!16}$2\leq\Sigma C$ & [9] & [10] & [11]\\
@@ -443,7 +457,7 @@ Reduce copies and explore incremental query evaluation.}}
 \end{tabular}\hspace{3mm}%
 \begin{tabular}[t]{@{}lrrr@{}}
 \toprule
-\textbf{\textsf{Guard}} & \asp{c(1)} & \asp{c(2)} & \textcolor{ink}{c(3)}\\\midrule
+\textbf{\textsf{Bound}} & \asp{c(1)} & \asp{c(2)} & \textcolor{ink}{c(3)}\\\midrule
 \rowcolor{cAlpha!14}$0\leq\Sigma B$ & [1] & [2] & \textcolor{ink}{[3]}\\
 \rowcolor{cNoheur!19}$1\leq\Sigma B$ & [5] & [6] & \textcolor{ink}{[7]}\\
 \rowcolor{cNoheur!19}$2\leq\Sigma B$ & [9] & [10] & \textcolor{ink}{[11]}\\
@@ -471,7 +485,7 @@ Weight $=4\cdot\text{opposite sum}+X$.\par\smallskip
 \end{column}
 \end{columns}\vspace{1mm}
 \centering
-{\footnotesize Ground simulation: $7$ guards $\times$ $6$ targets $=\mathbf{42}$ at $n=3$.\\[.8mm]
+{\footnotesize Ground simulation: $7$ bounds $\times$ $6$ targets $=\mathbf{42}$ directives at $n=3$.\\[.8mm]
 At $n=100$: $\mathbf{1,010,200}$ directives ($\Theta(n^3)$), vs.\ \accented{2 lazy templates}.}
 \end{frame}
 
@@ -479,16 +493,16 @@ At $n=100$: $\mathbf{1,010,200}$ directives ($\Theta(n^3)$), vs.\ \accented{2 la
 \begin{frame}{Experimental design and benchmark families}
 \begin{columns}[T,onlytextwidth]
 \begin{column}{.54\textwidth}
-\heading{Variants of clingo}\par\medskip
+\heading{Variants of \clingoName{}}\par\medskip
 \footnotesize\tablerules\renewcommand{\arraystretch}{1.35}
 \begin{tabular}{@{}lp{5.7cm}@{}}\toprule
-\vgcn & No domain heuristic\\
-\vgc & Ground, native clingo guards\\
+\vgcn & Solver chooses without domain guidance\\
+\vgc & Ground directives with \clingoName{} semantics\\
 \vga & Ground simulation of early guidance\\
-\vlc & Lazy, conservative guards\\
-\vla & Lazy, Alpha-like guards and values\\\bottomrule
+\vlc & Lazy evaluation with conservative conditions\\
+\vla & Lazy evaluation with \textcolor{cAlpha}{Alpha-like semantics}\\\bottomrule
 \end{tabular}\par\medskip
-\keybox{\scriptsize One run per configuration.\\600 s and 30,000 MB per run.\\clingo 5.8.0; SWI-Prolog 10.0.2.}
+{\scriptsize One run per configuration, limited to 600 s and 30,000 MB.\\\clingoName{} 5.8.0; SWI-Prolog 10.0.2.}
 \end{column}
 \begin{column}{.43\textwidth}
 \heading{Tested instance sets}\par\medskip
@@ -498,8 +512,8 @@ Dynamic sums.\par\medskip
 \textbf{PUP:} $N=20,40,\ldots,200$\\
 Published \texttt{double} instances. Dynamic counts and maxima.\par\medskip
 \textbf{HRP:} $N=2,4,\ldots,20$\\
-Locally generated instances. Literal guards and five ranking levels.\par\medskip
-\textcolor{cAlpha}{\textbf{Reference: Alpha Qh}}\\
+Locally generated instances. Negated body literals and five ranking levels.\par\medskip
+\textcolor{cAlpha}{\textbf{Reference: \alphaName{} Qh}}\\
 Lazy grounding and heuristic queries.
 \end{column}
 \end{columns}
@@ -507,7 +521,7 @@ Lazy grounding and heuristic queries.
 
 % B2: The actual representations that cross gringo
 \begin{frame}{From heuristic rules to runtime descriptions}
-\noindent{\footnotesize Example: rank \asp{b(X)} by $(n+1)\Sigma C+X$ under Alpha-like semantics}\par\medskip
+\noindent{\footnotesize Example: rank \asp{b(X)} by $(n+1)\Sigma C+X$ under \alphaName{}-like semantics}\par\medskip
 \begin{columns}[T,onlytextwidth]
 \begin{column}{.485\textwidth}
 \heading{Native template fact}\par\smallskip
@@ -517,7 +531,7 @@ Lazy grounding and heuristic queries.
 \ \ \_\_weight(\_\_add(\_\_mul(s,B),self)),\\
 \ \ \_\_semantics(alpha),\\
 \ \ \_\_modifier(true)) :- B=n+1.}\par\smallskip
-{\footnotesize \texttt{init} builds candidates, aggregate dependencies and the weight AST.}
+{\footnotesize \texttt{init} links targets to solver literals and builds the structures for updating aggregates and weights.}
 \end{column}
 \begin{column}{.485\textwidth}
 \heading{Embedded Prolog rule}\par\smallskip
@@ -528,10 +542,10 @@ Lazy grounding and heuristic queries.
 \ \ aggregate\_all(sum(Y),holds(c(Y)),S),\\
 \ \ holds(heuristic\_base(Base)),\\
 \ \ W is Base*S+X.}\par\smallskip
-{\footnotesize The encoding stores this clause as a string inside \asp{heuristic("...")}.}
+{\footnotesize The encoding stores this rule as text. Prolog queries it against the current assignment.}
 \end{column}
 \end{columns}\medskip
-\keybox{\footnotesize BSP has \textbf{two template facts}. At $n=100$, the native runtime builds \textbf{200 candidates}. Base rules and target atoms are still grounded.}
+\keybox{\footnotesize Two template facts describe the BSP heuristic. The runtime still builds candidates for each target, while \clingoName{} grounds the problem rules.}
 \end{frame}
 
 % B3: Eligibility, the issue raised by the running example
@@ -541,20 +555,20 @@ Lazy grounding and heuristic queries.
 \begin{frame}{Ranking: global levels and the 16-bit limit}
 \begin{columns}[T,onlytextwidth]
 \begin{column}{.48\textwidth}
-\heading{Preserving Alpha's global rank}\par\medskip
-{\small Alpha sorts by $(P,W)$, descending.}\par\medskip
+\heading{Preserving \alphaName{}'s global rank}\par\medskip
+{\small \alphaName{} sorts by $(P,W)$, descending.}\par\medskip
 \[
 W_{\mathrm{flat}}=W+P\cdot M
 \]
-{\footnotesize Choose $M$ larger than the range of intra-level weights. HRP derives it from cabinet and room domains.\par\medskip
-clingo's annotation priority is local to a target, so it cannot directly replace Alpha's global level.}
+{\footnotesize Choose $M$ large enough that a higher level always outranks a lower one. HRP derives this bound from cabinet and room domains.\par\medskip
+\clingoName{}'s annotation priority is local to a target, so it cannot directly replace \alphaName{}'s global level.}
 \end{column}
 \begin{column}{.48\textwidth}
 \heading{The ground weight field}\par\medskip
 {\small clasp clamps the bias to \texttt{int16}: maximum \textbf{32,767}.}\par\medskip
 {\footnotesize
 \textbf{BSP:} \vga{} takes $n$ choices through $n=50$. First timeout: $n=70$.\par\medskip
-\textbf{PUP:} zone weights start above 100,000 and clamp to the same bias. Their internal ranking is lost.}
+\textbf{PUP:} large zone weights collapse to the same stored value, losing distinctions between candidates.}
 \end{column}
 \end{columns}\medskip
 \keybox{\footnotesize The lazy native backend ranks candidates internally and returns a literal, bypassing clasp's 16-bit field. }
@@ -567,19 +581,19 @@ clingo's annotation priority is local to a target, so it cannot directly replace
 \begin{columns}[T,onlytextwidth]
 \begin{column}{.485\textwidth}
 \card[1.7cm]{\footnotesize\strut\heading{At $N=200$: ground vs. lazy}}{%
-\scriptsize\vga: 444.8 s, 24.4 GB; \vla: 227.1 s, 12.7 GB.\\
-Both solve all 10 instances. Zone-weight saturation changes \vga's ranking.}
+\scriptsize Both solve the full tested set. \vla{} uses roughly half the time and memory at $N=200$.\\
+Weight saturation also changes \vga{}'s guidance.}
 \end{column}
 \begin{column}{.485\textwidth}
-\card[1.7cm]{\footnotesize\strut\heading{Comparison with Alpha}}{%
-\scriptsize 50.9 s and 12.8 GB at $N=200$.\\
-The tested set ends here: no measured frontier beyond 200.}
+\card[1.7cm]{\footnotesize\strut\heading{Comparison with \alphaName{}}}{%
+\scriptsize \alphaName{} is faster, with similar memory use.\\
+No instances beyond $N=200$ were tested, so the scaling limit remains unknown.}
 \end{column}
 \end{columns}
 \end{frame}
 
 % B6: One profiling slide replaces the previous two overlapping tables
-\begin{frame}{C++ maintains ranks; Prolog evaluates queries}
+\begin{frame}{Where do the backends spend time?}
 \centering\footnotesize\tablerules\setlength{\tabcolsep}{6pt}\renewcommand{\arraystretch}{1.4}
 \begin{tabular}{@{}lrrr@{}}\toprule
 \textbf{LA instance} & \textbf{C++ decide, ms/call} & \textbf{Prolog decide, ms/call} & \textbf{Prolog answers/call}\\\midrule
@@ -589,31 +603,31 @@ HRP $N=20$ & 0.000146 & 71.93 & 1,248\\\bottomrule
 \end{tabular}\par\medskip\raggedright
 \begin{columns}[T,onlytextwidth]
 \begin{column}{.485\textwidth}
-\card[2.7cm]{\strut\heading{C++: most work before decide}}{%
-\texttt{propagate}/\texttt{undo} maintain aggregates and the ordered ranking.\par\medskip
-PUP $N=200$: \textbf{0.68 s} in state maintenance, in addition to the small decision timer.}
+\card[2.7cm]{\strut\heading{C++: update before choosing}}{%
+\texttt{propagate} and \texttt{undo} update aggregates and rankings. \texttt{decide} reads the best free target.\par\medskip
+A small decision timer excludes this maintenance work.}
 \end{column}
 \begin{column}{.485\textwidth}
-\card[2.7cm]{\strut\heading{Prolog: a new query at decide}}{%
-Foreign predicates read the atom store. Each query recomputes the applicable answers.\par\medskip
-HRP $N=20$: decisions and synchronization account for \textbf{94.5\%} of internal time.}
+\card[2.7cm]{\strut\heading{Prolog: query when choosing}}{%
+Each \texttt{decide} query reads the current assignment and computes applicable answers again.\par\medskip
+On HRP, query evaluation dominates the runtime.}
 \end{column}
 \end{columns}\par\smallskip
-{\scriptsize\color{slate}Timers cover different phases. A small C++ decide timer alone does not measure total heuristic cost.}
+{\scriptsize\color{slate}Per-call times describe the decision callback, not the total cost of the heuristic. Prolog answers are query results, not solver choices.}
 \end{frame}
 
 % B7: Evidence complementary to the matched wall-time comparison on slide 8
-\begin{frame}{Alpha: guidance matters as well as lazy grounding}
+\begin{frame}{\alphaName{}: guidance matters as well as lazy grounding}
 \noindent{\footnotesize Solved instances within 600 s and 30,000 MB}\par\medskip
 \centering\small\tablerules\setlength{\extrarowheight}{5pt}
 \begin{tabular}{lVrrr}\toprule
-\rowcolor{timeoutbg}\textbf{Family} & \textbf{Alpha, no heur.} & \textbf{Alpha Qh} & \textbf{clingo \vla{} C++}\\[1mm]\midrule
+\rowcolor{timeoutbg}\textbf{Family} & \textbf{\alphaName{}, no heur.} & \textbf{\alphaName{} Qh} & \textbf{\clingoName{} \vla{} C++}\\[1mm]\midrule
 BSP & 4/20 & \textcolor{green}{20/20} & 16/20\\[1mm]
 \rowcolor{colshade}PUP & 0/10 & \textcolor{green}{10/10} & 10/10\\[1mm]
 HRP & 3/10 & \textcolor{green}{10/10} & 10/10\\[1mm]\bottomrule
 \end{tabular}\par\medskip\raggedright
-\keybox{\footnotesize Lazy grounding alone does not reproduce the performance of guided search. The heuristic also changes which branches are explored.}\par\medskip
-{\footnotesize\textbf{Alpha modes on HRP $N=20$:} Qh 15.33 s; native \texttt{dom} 1.79 s.\\
+\keybox{\footnotesize Even with lazy grounding, domain guidance matters: it lets \alphaName{} solve many instances that its unguided mode cannot complete.}\par\medskip
+{\footnotesize\textbf{\alphaName{} modes on HRP $N=20$:} Qh 15.33 s; native \texttt{dom} 1.79 s.\\
 Qh uses heuristic queries; \texttt{dom} uses native domain heuristics.}
 \end{frame}
 
@@ -622,21 +636,21 @@ Qh uses heuristic queries; \texttt{dom} uses native domain heuristics.}
 
 
 % Backup: scope of the HRP ground approximation
-\begin{frame}{HRP: which guards does ga omit?}
-\noindent{\small \vga{} removes negative conditions from placement heuristics to enable earlier guidance.}\par\medskip
+\begin{frame}{HRP: what does the ground approximation change?}
+\noindent{\small \vga{} drops negated body literals so placement heuristics can apply earlier.}\par\medskip
 \begin{columns}[T,onlytextwidth]
 \begin{column}{.485\textwidth}
 \card[3.0cm]{\heading{Target availability}}{%
-\asp{not assignedThing(T)} asks whether a thing is still unassigned.\par\medskip
-Removing it lets the ground directive guide a free placement target earlier.}
+\asp{not assignedThing(T)} concerns whether a thing already has a placement.\par\medskip
+Dropping it allows guidance before \clingoName{} has proved the atom false.}
 \end{column}
 \begin{column}{.485\textwidth}
 \card[3.0cm]{\heading{Cabinet capacity}}{%
-\asp{not fullCabinet(C)} checks a shared resource.\par\medskip
-Removing it also lets the directive remain active after the cabinet becomes full.}
+\asp{not fullCabinet(C)} excludes a full cabinet.\par\medskip
+Dropping it also allows suggestions after capacity has been reached.}
 \end{column}
 \end{columns}\medskip
-\keybox{\footnotesize The problem constraints still enforce valid placements. The approximation changes heuristic guidance, so \vga{} is not established as equivalent to the Alpha-like policy on HRP.}
+\keybox{\footnotesize Problem constraints still reject invalid placements. However, \vga{} changes the suggestions themselves, so its guidance is not established as equivalent to \vla{} on HRP.}
 \end{frame}
 
 
@@ -649,12 +663,12 @@ At $n=200$, all variants solve the instance; the heuristic-free baseline is alre
 \textbf{Compact variant} & \textbf{Rules} & \textbf{Grounding (s)} & \textbf{Total (s)} & \textbf{Choices}\\\midrule
 \vgcn & 604 & 0.004 & 0.004 & 60\\
 \vgc & 8,161,998 & 44.32 & 45.35 & 100\\
-\rowcolor{panelblue}\vla{} C++ & 606 & 0.02 & 0.03 & 197\\\bottomrule
+\vla{} C++ & 606 & 0.02 & 0.03 & 197\\\bottomrule
 \end{tabular}\par\smallskip\raggedright
-{\scriptsize Times are internal clingo measurements, not external wall time. One run per configuration.}\par\medskip
-\heading{Two separate questions}\par\smallskip
-{\footnotesize Does the heuristic help search? Here, the baseline already needs only 60 choices.\\[2mm]
-What does its representation cost? Ground directives still add millions of rules; lazy templates add two.}
+{\scriptsize Times are internal \clingoName{} measurements, not external wall time. One run per configuration.}\par\medskip
+\heading{Encoding quality and heuristic cost are separate}\par\smallskip
+{\footnotesize The compact encoding already makes unguided search easy. Adding a heuristic gives no time advantage here.\\[2mm]
+Ground directives still add millions of rules. Lazy templates avoid that expansion even when guidance is unnecessary.}
 \end{frame}
 
 \end{document}

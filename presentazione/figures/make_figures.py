@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Vector (PDF) figures for the defense slides (discussione.tex).
+"""Vector (PDF) figures for the defense slides (presentazione-completa.tex).
 
 Reads the HPC campaign (clingo_hpc_graphs/results.xml) through the loader of
 tools/plot_results.py and writes one PDF per slide figure next to this file.
