@@ -1,10 +1,10 @@
 # Copione della discussione
 
-10 slide principali + 10 riserve. Il confronto principale distingue costo della rappresentazione, guida della ricerca e costo del backend; LC è un controllo secondario.
+9 slide principali, inclusi titolo e ringraziamenti, + 10 riserve. Il confronto principale distingue costo della rappresentazione, guida della ricerca e costo del backend; LC è un controllo secondario.
 
-**Parole del parlato:** 807. **Stima:** 5 min 59 s a 135 parole/min, 5 min 34 s a 145 parole/min, escluse le pause. Limite previsto: 7 minuti.
+**Parole del parlato:** 774. **Stima senza pause:** 5 min 20 s a 145 parole/min; 5 min 44 s a 135 parole/min. Con 20–30 secondi complessivi di pause e cambi slide: **circa 5 min 40 s–6 min 14 s**. Obiettivo: circa 6 minuti, senza accelerare sui passaggi tecnici. Le riserve e le note non rientrano nella durata.
 
-Il testo da leggere è soltanto nei blocchi **Da dire**. Le note sono promemoria brevi.
+Il testo da leggere è soltanto nei blocchi **Da dire**. Le note tecniche e gli approfondimenti restano disponibili per prepararsi alle domande. La stima è indicativa: sigle, numeri e termini tecnici possono richiedere più tempo del semplice conteggio delle parole.
 
 ## 1. Titolo
 
@@ -15,37 +15,32 @@ Buongiorno, sono Pierpaolo Spadafora e vi presento il mio lavoro sul design di u
 
 ---
 
-## 2. ASP, euristiche e architetture
+## 2. Architetture dei solver e semantica delle euristiche
 
 **Da dire.**
 ASP permette di descrivere dichiarativamente le soluzioni di un problema combinatorio. Le euristiche di dominio suggeriscono quali rami della ricerca esplorare prima.
-Clingo istanzia le regole con gringo e cerca gli answer set con clasp. Quando i pesi euristici dipendono da aggregati, il grounding può produrre molte direttive per i possibili valori.
+Clingo istanzia le regole con gringo e cerca gli answer set con clasp. Il grounding produce istanze delle regole senza variabili. Quando i pesi euristici dipendono da aggregati, può produrre molte direttive per i possibili valori.
 Alpha istanzia invece le regole durante la ricerca, riducendo la materializzazione iniziale e aggiungendo lavoro nei passi di ricerca.
 L’obiettivo della tesi è portare la valutazione dinamica delle euristiche dentro clingo, conservando il grounding ordinario del problema.
+Cambia anche come leggiamo un assegnamento parziale. Con la semantica clingo, not c richiede c assegnato falso; con quella Alpha-like vale anche quando è libero, cioè non ancora assegnato.
+Per i binding aggregati, clingo richiede un valore determinato. La lettura Alpha-like calcola invece somma, conteggio, minimo e massimo dagli atomi attualmente veri, rendendo la guida disponibile durante la ricerca.
 
 **Nota.** Grounding significa produrre istanze delle regole senza variabili.
 
----
-
-## 3. Guardie e valori aggregati dinamici
-
-**Da dire.**
-Con la semantica clingo, not c richiede c assegnato falso; con quella Alpha-like vale anche quando è libero.
-Per i binding aggregati, LC aspetta che tutti gli atomi coinvolti siano assegnati veri o falsi. La lettura Alpha-like calcola invece l’aggregato dagli atomi attualmente veri. Questo vale per somma, conteggio, minimo e massimo.
-BSP e PUP condividono un ostacolo: quando la guardia negativa nativa è soddisfatta, le regole del problema hanno già fissato il target. Alpha-like permette di guidarlo prima.
-In HRP alcune regole di riuso sono già utilizzabili; il vantaggio riguarda le guardie dei collocamenti. Qui le euristiche non hanno aggregati dinamici.
-
 **Nota.** Per i binding aggregati, clingo aspetta che sia determinato il valore esatto, non necessariamente ogni atomo del programma. LC aggiunge un controllo più restrittivo sulle sorgenti; non usarlo come definizione generale di clingo.
 
+**Approfondimento da conservare per le domande.** BSP e PUP condividono un ostacolo: quando la guardia negativa nativa è soddisfatta, le regole del problema hanno già fissato il target. Alpha-like permette di guidarlo prima. In HRP alcune regole di riuso sono già utilizzabili; il vantaggio riguarda le guardie dei collocamenti. Qui le euristiche non hanno aggregati dinamici.
+
 ---
 
-## 4. Il propagatore e i due backend
+## 3. Il propagatore e i due backend
 
 **Da dire.**
-Il propagatore usa l’interfaccia pubblica Heuristic. Le descrizioni sono termini strutturati nel C++ e stringhe contenenti clausole nel Prolog. Init le legge e collega gli atomi ai letterali del solver.
+Il propagatore usa l’interfaccia pubblica Heuristic. Le descrizioni sono termini strutturati nel C++ e stringhe contenenti clausole nel Prolog, memorizzati in fatti che gringo tratta come dati. Init le legge e collega gli atomi ai letterali del solver.
 Nel C++, propagate aggiorna aggregati e classifica, decide sceglie il miglior target libero e undo ripristina lo stato dopo il backtracking.
 Nel Prolog, propagate e undo aggiornano uno store C++ dei valori di verità, senza assert e retract per ogni cambiamento. Decide interroga le regole su quello stato e seleziona la proposta migliore.
 Il C++ mantiene i risultati incrementalmente; Prolog offre maggiore espressività, ma rivaluta le query. Senza proposte applicabili, decide lascia scegliere il solver.
+Nelle sigle, G e L indicano ground e lazy; C e A le due semantiche.
 
 **Note tecniche — meccanismi delle callback.**
 
@@ -64,72 +59,71 @@ Il C++ mantiene i risultati incrementalmente; Prolog offre maggiore espressivit�
 - In `decide`, una nuova query `heuristic(T,W,P,M)` interroga quello stato. `aggregate_all` e i wrapper calcolano gli aggregati, vengono raccolte le risposte e C++ sceglie il miglior target libero. Qui non si mantiene incrementalmente la classifica come nel nativo.
 - **Assert/retract era il disegno precedente della sincronizzazione.** La versione SWI attuale non esegue `assertz/retractall` per ogni cambiamento del trail. In inizializzazione ripulisce le vecchie definizioni e carica con `consult` regole, wrapper e fatti statici; durante la ricerca aggiorna lo store C++.
 
-
 ---
 
-## 5. BSP: ricerca rapida e grounding costoso
+## 4. BSP: ricerca rapida e grounding costoso
 
 **Da dire.**
 Nel Balanced Sum Problem dividiamo i numeri fra due insiemi, con differenza delle somme al massimo uno. L’euristica preferisce il numero libero più grande nell’insieme più leggero.
-A n uguale a centosessanta, LA C++ completa il run con centosessanta scelte e zero conflitti. Le altre varianti clingo arrivano invece al limite di tempo.
-La guida è disponibile da subito grazie alle guardie Alpha-like e alle somme correnti. Lc lascia invece le scelte al solver.
-Il tempo totale di LA C++ è circa cinquecentottanta secondi, dominato dalla preparazione del programma base. Alpha, che usa lazy grounding anche per il problema, impiega due secondi e ventotto.
+A n uguale a centosessanta, LA C++ completa il run con centosessanta scelte e zero conflitti. Le altre varianti clingo arrivano al limite di tempo.
+La guida è disponibile da subito grazie alle guardie Alpha-like e alle somme correnti.
+Il tempo totale è però circa cinquecentottanta secondi, dominato dalla preparazione del programma base. Alpha, che usa lazy grounding anche per il problema, impiega due secondi e ventotto.
 
-**Nota — perché LA parte subito e LC no.** All’inizio i target e i loro complementi sono liberi. LA considera soddisfatto `not c(X)` e legge la somma corrente di C, inizialmente zero: il peso di `b(X)` è quindi X e propone subito il massimo. LC richiede `c(X)` falso; ma allora la regola del problema ha già determinato `b(X)` vero, che non è più un target libero. LC controlla inoltre che le sorgenti aggregate siano assegnate. Nei casi BSP verificati, togliere quest’ultimo controllo lascia comunque zero proposte: il blocco della guardia negativa basta. GC subisce lo stesso blocco dei target, ma le direttive native aggiungono overhead; perciò GC non ha necessariamente la stessa ricerca della Baseline. LC, in questi risultati, ha esattamente le scelte e i conflitti della Baseline.
+**Nota — perché LA parte subito e LC no.** All’inizio i target e i loro complementi sono liberi. LA considera soddisfatto `not c(X)` e legge la somma corrente di C, inizialmente zero: il peso di `b(X)` è quindi X e propone subito il massimo. LC richiede `c(X)` falso; ma allora la regola del problema ha già determinato `b(X)` vero, che non è più un target libero. LC controlla inoltre che le sorgenti aggregate siano assegnate. Nei casi BSP verificati, togliere quest’ultimo controllo lascia comunque zero proposte: il blocco della guardia negativa basta. GC subisce lo stesso blocco dei target, ma le direttive native aggiungono overhead; perciò GC non ha necessariamente la stessa ricerca della Baseline. Nei casi BSP completati verificati, LC ha le stesse scelte e gli stessi conflitti della Baseline. Nei timeout i contatori sono parziali e possono differire, anche perché i sistemi entrano nella ricerca in momenti diversi.
 
 **Nota sui tempi.** Tutti e tre i grafici misurano il tempo totale con ordinate logaritmiche. A n=120 LA C++ richiede 154,48 s totali, di cui 154,171 fuori dal solving e 0,04 di ricerca: questo esempio spiega il collo di bottiglia. A n=160 il grounding resta dominante. Gli zeri di scelte e conflitti registrati per alcuni timeout non indicano una soluzione senza ricerca: il run non ha completato il lavoro preliminare.
 
 ---
 
-## 6. PUP: guida fino alla maggiore istanza testata
+## 5. PUP: guida fino alla maggiore istanza testata
 
 **Da dire.**
 Nel Partner Units Problem assegniamo zone e sensori alle unità di controllo, rispettando capacità e collegamenti.
-Gc risolve fino a sessanta, poi va in timeout. La risolve tutte le dieci istanze fino a duecento: circa duecentoventisette secondi e dodici virgola sette gigabyte.
-Il vantaggio rispetto a gc è dunque anche nella dimensione raggiunta. Rispetto alla simulazione ground ga, la usa circa metà tempo e memoria.
+GC risolve fino a sessanta. LA C++ risolve tutte le dieci istanze fino a duecento: circa duecentoventisette secondi e dodici virgola sette gigabyte.
+Il vantaggio rispetto a GC riguarda dunque la dimensione raggiunta. Rispetto alla simulazione ground GA, LA usa circa metà tempo e memoria.
 Alpha risolve tutte le istanze in meno tempo: circa cinquantuno secondi alla dimensione duecento. Anche qui in clingo pesa soprattutto la preparazione.
 
 **Nota.** Il grafico riporta tempi totali, la serie Alpha Qh completa e LA Prolog. Le frecce indicano il primo timeout di ogni sequenza. LC risolve N=20,40,60,100, ma va in timeout a N=80 e da N=120: i segmenti guidano soltanto l’occhio e il valore al limite non è un tempo di completamento. Nei quattro casi LC completati non registra proposte euristiche. Il set finisce a N=200; GA e LA hanno ranking diversi per la saturazione dei bias ground.
 
 ---
 
-## 7. HRP: meno scelte, senza vantaggio nel tempo totale
+## 6. HRP: meno scelte, senza vantaggio nel tempo totale
 
 **Da dire.**
-Le euristiche HRP provengono dall’encoding Alpha di riferimento: non sono state inventate per il prototipo. GC e LA ne sono due porting.
-Il problema riconfigura oggetti, armadi e stanze, privilegiando il riuso. Non ci sono aggregati dinamici nelle euristiche: qui osserviamo soprattutto le guardie negative.
-A venti persone, gc richiede duemilatrecentonovantasette scelte; la ne richiede centoventidue, senza conflitti.
+HRP riconfigura oggetti, armadi e stanze, privilegiando il riuso. Le euristiche provengono dall’encoding Alpha di riferimento: GC e LA ne sono due porting.
+Non hanno aggregati dinamici; qui osserviamo soprattutto le guardie negative.
+A venti persone, GC richiede duemilatrecentonovantasette scelte; LA C++ ne richiede centoventidue, senza conflitti.
 Non otteniamo però un risparmio nella preparazione: gli ausiliari aggiunti dal formato C++ compensano le direttive native eliminate.
-I tempi totali osservati sono quasi mezzo secondo per entrambi: la riduce le scelte, ma qui non migliora il tempo totale.
+I tempi totali sono quasi mezzo secondo per entrambi, mentre la baseline impiega un quarto di secondo. Ridurre le scelte non basta a migliorare il tempo totale.
 
 **Nota.** GC ha 13.808 direttive euristiche ground; LA C++ le sostituisce con 19.972 ausiliari e 13 fatti: saldo +6.177. LA Prolog evita quegli ausiliari: 340.394 regole. In LA C++, ground + init occupano 0,396 dei 0,406 s interni, circa il 98%; nel Prolog dominano invece le query.
 
 ---
 
-## 8. Confronto con Alpha
+## 7. Confronto con Alpha
 
 **Da dire.**
-Qui confrontiamo tutti i sistemi sulle stesse istanze, scegliendo per ogni famiglia la massima dimensione risolta da LA C++.
+Qui confrontiamo i sistemi sulle stesse istanze, scegliendo per ogni famiglia la massima dimensione risolta da LA C++.
 Su BSP e PUP Alpha è più veloce: il nostro propagatore rende lazy le euristiche, ma il programma del problema viene ancora istanziato prima della ricerca.
-Su HRP questo costo è piccolo. Emerge invece il costo di valutare l’euristica: il C++ mantiene la classifica incrementalmente, mentre Prolog rivaluta le query a ogni decisione. Per questo i due backend passano da circa mezzo secondo a otto secondi.
+Su HRP questo costo è piccolo e clingo è più veloce e usa meno memoria. Emerge anche la differenza tra i backend: il C++ mantiene la classifica incrementalmente, mentre Prolog rivaluta le query. Passiamo così da circa mezzo secondo a otto secondi.
 
 **Nota.** La tabella usa tempo totale esterno e RSS del processo. Alpha è un riferimento esterno, non un backend del propagatore. La RSS include i runtime Prolog e JVM. I piccoli divari temporali non dimostrano una superiorità stabile con una sola esecuzione. GA su HRP omette alcune guardie: non è una politica dimostrata equivalente a LA. I timeout indicati sono il limite di 600 s, non esaurimenti di memoria.
 
 ---
 
-## 9. Conclusioni
+## 8. Conclusioni
 
 **Da dire.**
 Il contributo è un propagatore funzionante che valuta euristiche dichiarative durante la ricerca dentro clingo, con due backend.
-Il primo risultato riguarda la rappresentazione: nel BSP oltre un milione di direttive ground diventano due template.
-Il beneficio pratico più chiaro è sul PUP: alla dimensione duecento, LA C++ usa circa metà tempo e memoria della simulazione ground GA, mantenendo una guida efficace.
-Questo non rende LA sempre più veloce. Il grounding del problema rimane, e valutare l’euristica ha un costo. Il risultato va quindi letto insieme alla codifica e al backend scelto. I prossimi passi sono automatizzare la traduzione e ampliare la valutazione.
+La valutazione lazy evita l’espansione delle direttive: nel BSP oltre un milione diventano due template. Sul PUP raggiungiamo dimensioni maggiori rispetto a GC e usiamo circa metà tempo e memoria rispetto a GA a duecento.
+La semantica Alpha-like permette inoltre di guidare target ancora liberi, usando i valori aggregati correnti.
+Il grounding del problema rimane e il beneficio deve superare il costo di valutazione. Il C++ mantiene i risultati incrementalmente con un linguaggio dedicato; Prolog esprime naturalmente le euristiche come regole, pagando query ripetute.
 
 **Nota.** Due template non significano memoria costante: rimangono gli atomi del problema e le strutture del propagatore. Il confronto PUP è fra le implementazioni misurate: GA ha pesi saturati, quindi non isola una differenza di rappresentazione a ranking identico. Future work è la prima riserva, dopo i ringraziamenti.
 
 ---
 
-## 10. Ringraziamenti
+## 9. Ringraziamenti
 
 **Da dire.**
 Grazie per l’attenzione, sono a disposizione per le domande.
@@ -170,16 +164,15 @@ Grazie per l’attenzione, sono a disposizione per le domande.
 
 | Slide | Parole |
 | --- | ---: |
-| 1 | 26 |
-| 2 | 89 |
-| 3 | 102 |
-| 4 | 105 |
-| 5 | 104 |
-| 6 | 87 |
-| 7 | 97 |
-| 8 | 85 |
-| 9 | 103 |
-| 10 | 9 |
-| **Totale** | **807** |
+| 1 — Titolo | 26 |
+| 2 — Architetture dei solver e semantica delle euristiche | 154 |
+| 3 — Il propagatore e i due backend | 128 |
+| 4 — BSP: ricerca rapida e grounding costoso | 94 |
+| 5 — PUP: guida fino alla maggiore istanza testata | 83 |
+| 6 — HRP: meno scelte, senza vantaggio nel tempo totale | 92 |
+| 7 — Confronto con Alpha | 86 |
+| 8 — Conclusioni | 102 |
+| 9 — Ringraziamenti | 9 |
+| **Totale** | **774** |
 
 **Contatori nelle tabelle aggiornate.** Choices e Conflicts sono statistiche clasp anche per il backend Prolog. Per i run in timeout sono conteggi parziali a 600 s. Alpha riporta guesses, backtrack e backjump; non dispone qui di un contatore direttamente equivalente ai conflitti clasp. La RSS è memoria residente del processo, inclusa la JVM per Alpha. Le misure provengono da un run per configurazione.
