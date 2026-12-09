@@ -434,7 +434,7 @@ Reuse results when their dependencies have not changed.}}
 
 
 % Backup: detailed BSP example
-\begin{frame}[t]{BSP: ground expansion and search trace}
+\begin{frame}[t]{BSP: ground simulation and search trace}
 \centering
 {\footnotesize\textbf{Goal:} Partition $\{1,\ldots,n\}$ into $B,C$ with $|\Sigma B-\Sigma C|\leq 1$}\par\vspace{1mm}
 \aspbox[\fontsize{7}{8.2}\selectfont]{\#heuristic b(X) : x(X), sum\_value(S), S <= \#sum\{Y:c(Y)\}. [4*S+X,true]\\\#heuristic c(X) : x(X), sum\_value(S), S <= \#sum\{Y:b(Y)\}. [4*S+X,true]}\par
@@ -485,7 +485,7 @@ Weight $=4\cdot\text{opposite sum}+X$.\par\smallskip
 \end{column}
 \end{columns}\vspace{1mm}
 \centering
-{\footnotesize Ground simulation: $7$ bounds $\times$ $6$ targets $=\mathbf{42}$ directives at $n=3$.\\[.8mm]
+{\footnotesize \vga{} simulation: $7$ bounds $\times$ $6$ targets $=\mathbf{42}$ directives at $n=3$.\\[.8mm]
 At $n=100$: $\mathbf{1,010,200}$ directives ($\Theta(n^3)$), vs.\ \accented{2 lazy templates}.}
 \end{frame}
 
@@ -617,7 +617,7 @@ On HRP, query evaluation dominates the runtime.}
 \end{frame}
 
 % B7: Evidence complementary to the matched wall-time comparison on slide 8
-\begin{frame}{\alphaName{}: guidance matters as well as lazy grounding}
+\begin{frame}{Alpha: guidance matters as well as lazy grounding}
 \noindent{\footnotesize Solved instances within 600 s and 30,000 MB}\par\medskip
 \centering\small\tablerules\setlength{\extrarowheight}{5pt}
 \begin{tabular}{lVrrr}\toprule
@@ -657,7 +657,7 @@ Dropping it also allows suggestions after capacity has been reached.}
 % Backup: separate domain encoding quality from heuristic representation cost.
 \begin{frame}{BSP: a compact encoding changes the picture}
 \noindent{\footnotesize Replace the comparison of two sums with one bounded aggregate.\\
-At $n=200$, all variants solve the instance; the heuristic-free baseline is already fast.}\par\medskip
+At $n=200$, all three variants shown solve the instance. The heuristic-free baseline is already fast.}\par\medskip
 \centering\footnotesize\tablerules\renewcommand{\arraystretch}{1.35}
 \begin{tabular}{@{}lrrrr@{}}\toprule
 \textbf{Compact variant} & \textbf{Rules} & \textbf{Grounding (s)} & \textbf{Total (s)} & \textbf{Choices}\\\midrule

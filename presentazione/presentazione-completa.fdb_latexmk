@@ -1,5 +1,5 @@
 # Fdb version 4
-["pdflatex"] 1796776260.42861 "discussione.tex" "discussione.pdf" "discussione" 1796776261.31926 0
+["pdflatex"] 1796781295.91323 "presentazione-completa.tex" "presentazione-completa.pdf" "presentazione-completa" 1796781297.24805 0
   "/usr/share/texmf-dist/fonts/enc/dvips/cm-super/cm-super-t1.enc" 1775415801 2971 def0b6c1f0b107b3b936def894055589 ""
   "/usr/share/texmf-dist/fonts/enc/dvips/lm/lm-ec.enc" 1775415801 2375 baa924870cfb487815765f9094cf3728 ""
   "/usr/share/texmf-dist/fonts/enc/dvips/tex-gyre/q-ec.enc" 1775415801 2457 aaabbccba4df2a7f7371410ee4e075a3 ""
@@ -242,20 +242,20 @@
   "/usr/share/texmf-dist/web2c/texmf.cnf" 1775415801 43569 fd570f2fa160877d211e859f687312ba ""
   "/var/lib/texmf/fonts/map/pdftex/updmap/pdftex.map" 1792536555 5385779 47c0c393a77fd4a098bacfd57d66b88a ""
   "/var/lib/texmf/web2c/pdftex/pdflatex.fmt" 1792536537 3086469 f784dfe136cc4a6c75007bac593c4913 ""
-  "discussione.aux" 1796776261.23726 3759 de44890038cf0ae3c14a198ed0a34b8b "pdflatex"
-  "discussione.nav" 1796776261.23796 2420 8128a1b75cfc88c71d1a9ddc192a6d0e "pdflatex"
-  "discussione.out" 1796776261.23754 81 5bcea9cf7d2d9aece7cac4018e9f6c5b "pdflatex"
-  "discussione.tex" 1796776259.34422 34561 1e8d61346146117036c402250710257c ""
   "figures/bsp_total.pdf" 1796774245.6933 18030 ab2b8af987d53b72b955bcfb636e3af1 ""
   "figures/hrp_total.pdf" 1796774245.98108 17493 035cc146ea77160afdee264a992682ee ""
   "figures/pup_time_mem.pdf" 1796774246.16984 20301 395856807dc06123862a773e4a645aba ""
   "figures/pup_wall.pdf" 1796774245.84022 17211 39d1f0d4ec1e4bd1f0354d33df0ef33c ""
+  "presentazione-completa.aux" 1796781297.14522 3623 24a87f686634e024c5d684dae9bcc398 "pdflatex"
+  "presentazione-completa.nav" 1796781297.14608 2322 a7f9eebfbb30b9ec2bfb983b87694fba "pdflatex"
+  "presentazione-completa.out" 1796781297.14557 81 5bcea9cf7d2d9aece7cac4018e9f6c5b "pdflatex"
+  "presentazione-completa.tex" 1796781294.35501 35304 bbafdee0ea708da7afb1c5c2cdb5a27b ""
   (generated)
-  "discussione.aux"
-  "discussione.log"
-  "discussione.nav"
-  "discussione.out"
-  "discussione.pdf"
-  "discussione.snm"
-  "discussione.toc"
+  "presentazione-completa.aux"
+  "presentazione-completa.log"
+  "presentazione-completa.nav"
+  "presentazione-completa.out"
+  "presentazione-completa.pdf"
+  "presentazione-completa.snm"
+  "presentazione-completa.toc"
   (rewritten before read)
