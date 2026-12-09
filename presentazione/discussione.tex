@@ -176,7 +176,7 @@
 \toprule
 \textbf{Expression} & \textcolor{cGA}{\textbf{Clingo semantics}} & \accented{Alpha-like semantics}\\[1.5mm]\midrule
 \rule{0pt}{3.0ex}\asp{not C}\newline{\scriptsize $C$: a ground atom} & satisfied when $C$ is \textbf{false} & satisfied when $C$ is \textbf{false or free}\\[2.0mm]\midrule
-\rowcolor{colshade}\rule{0pt}{3.0ex}Aggregate bindings\newline\asp{\#sum}, \asp{\#count}\newline\asp{\#min}, \asp{\#max} & Use a value once the \textbf{exact aggregate value is established}. Free atoms may still affect the result. & Compute the \textbf{current value} from the atoms that are true. Update the binding and heuristic weight as the assignment changes.\\[2.0mm]\bottomrule
+\rowcolor{colshade}\rule{0pt}{3.0ex}Aggregate bindings\newline\asp{\#sum}, \asp{\#count}\newline\asp{\#min}, \asp{\#max} & In \textbf{LC}, evaluate the aggregate only when \textbf{all involved atoms are assigned true or false}. & Compute the aggregate from the atoms that are \textbf{currently true}.\\[2.0mm]\bottomrule
 \end{tabular}\par\vspace{4mm}
 \begin{columns}[T,onlytextwidth]
 \begin{column}{.485\textwidth}
@@ -256,11 +256,14 @@ Baseline: no domain heuristic.}
 \rowcolor{panelblue}\vla{} \textbf{C++} & 579.70 & 20,241 & 160 & 0 & 160\\
 \vla{} \textbf{Prolog} & \textcolor{conred}{timeout} & 20,231 & 0 & 0 & 150\\
 \midrule
-\valpha{} \textbf{Qh} & 2.28 & 363 & 160$^{*}$ & --- & 200\\
+\valpha{} \textbf{Qh} & 2.28 & 363 & 160 & --- & 200\\
 \bottomrule\end{tabular}\par\medskip
-{\fontsize{6}{7}\selectfont Timeout: 600 s reached. Search counters are partial for timed-out runs.\\
-Max $n$: largest solved in the tested set. ---: unavailable.\\
-$^{*}$Alpha guesses. No comparable conflict count is available.}
+{\fontsize{6}{7}\selectfont\renewcommand{\arraystretch}{1}\setlength{\extrarowheight}{0pt}%
+\begin{tabular}{@{}l@{}}
+Timeout: 600 s reached. Search counters are partial for timed-out runs.\\
+Max $n$: largest solved in the tested set.\\
+---: unavailable.
+\end{tabular}}
 \end{column}
 \end{columns}
 \end{frame}
@@ -284,11 +287,14 @@ $^{*}$Alpha guesses. No comparable conflict count is available.}
 \rowcolor{panelblue}\vla{} \textbf{C++} & 227.11 & 12,955 & 272 & 26 & 200\\
 \vla{} \textbf{Prolog} & 237.47 & 12,856 & 249 & 54 & 200\\
 \midrule
-\valpha{} \textbf{Qh} & 50.94 & 13,132 & 1,191$^{*}$ & --- & 200\\
+\valpha{} \textbf{Qh} & 50.94 & 13,132 & 1,191 & --- & 200\\
 \bottomrule\end{tabular}\par\medskip
-{\fontsize{6}{7}\selectfont Timeout: 600 s reached. Search counters are partial for timed-out runs.\\
-Max $N$: largest solved in the tested set. ---: unavailable.\\
-$^{*}$Alpha guesses. No comparable conflict count is available.}
+{\fontsize{6}{7}\selectfont\renewcommand{\arraystretch}{1}\setlength{\extrarowheight}{0pt}%
+\begin{tabular}{@{}l@{}}
+Timeout: 600 s reached. Search counters are partial for timed-out runs.\\
+Max $N$: largest solved in the tested set.\\
+---: unavailable.
+\end{tabular}}
 \end{column}
 \end{columns}
 \end{frame}
@@ -311,15 +317,18 @@ $^{*}$Alpha guesses. No comparable conflict count is available.}
 \vgcn & 0.25 & 35 & 3,105 & 456 & 20\\
 \vgc & 0.45 & 50 & 2,397 & 539 & 20\\
 \vga & 0.34 & 45 & 116 & 0 & 20\\
-\vlc & \textcolor{conred}{timeout} & 70 & 17,453,862 & 7,680,797 & 16\\
+\vlc & \textcolor{conred}{timeout} & 70 & 17.5 mln & 7.68 mln & 16\\
 \rowcolor{panelblue}\vla{} \textbf{C++} & 0.51 & 50 & 122 & 0 & 20\\
 \vla{} \textbf{Prolog} & 8.11 & 52 & 106 & 0 & 20\\
 \midrule
-\valpha{} \textbf{Qh} & 15.33 & 1,739 & 2,368$^{*}$ & --- & 20\\
+\valpha{} \textbf{Qh} & 15.33 & 1,739 & 2,368 & --- & 20\\
 \bottomrule\end{tabular}\par\medskip
-{\fontsize{6}{7}\selectfont Timeout: 600 s reached. Search counters are partial for timed-out runs.\\
-Max $N$: largest solved in the tested set. ---: unavailable.\\
-$^{*}$Alpha guesses. No comparable conflict count is available.}
+{\fontsize{6}{7}\selectfont\renewcommand{\arraystretch}{1}\setlength{\extrarowheight}{0pt}%
+\begin{tabular}{@{}l@{}}
+Timeout: 600 s reached. Search counters are partial for timed-out runs.\\
+Max $N$: largest solved in the tested set.\\
+---: unavailable.
+\end{tabular}}
 \end{column}
 \end{columns}
 \end{frame}
@@ -332,17 +341,15 @@ $^{*}$Alpha guesses. No comparable conflict count is available.}
 \begin{tabular}{>{\raggedright\arraybackslash}p{1.35cm}V>{\raggedright\arraybackslash}p{1.65cm}V>{\raggedright\arraybackslash}p{1.25cm}V>{\raggedright\arraybackslash}p{1.45cm}V>{\raggedright\arraybackslash}p{1.85cm}V>{\raggedright\arraybackslash}p{1.95cm}V>{\raggedright\arraybackslash}p{2.35cm}}
 \toprule
 \rowcolor{timeoutbg}\textbf{Instance} & \cmpBase & \vgc{} & \vga{} & \cmpCpp & \cmpProlog & \valpha{} \textbf{Qh}\\[1mm]\midrule
-\textbf{BSP}\newline$n=120$ & 206.3 s & 473.0 s & \textcolor{conred}{timeout} & \textbf{154.5 s} & 163.3 s & \textcolor{green}{\textbf{1.63 s}}\\[1mm]\midrule
-\rowcolor{colshade}\textbf{PUP}\newline$N=200$ & \textcolor{conred}{timeout} & \textcolor{conred}{timeout} & 444.8 s\newline24.4 GB & \textbf{227.1 s}\newline12.7 GB & 237.5 s\newline12.6 GB & \textcolor{green}{\textbf{50.9 s}}\newline12.8 GB\\[1mm]\midrule
-\textbf{HRP}\newline$N=20$ & \textcolor{green}{\textbf{0.25 s}} & 0.45 s & \textbf{0.34 s} & 0.51 s & 8.11 s & 15.33 s\newline(\texttt{dom}: 1.79 s)\\[1mm]\bottomrule
+\textbf{BSP}\newline$n=160$ & \textcolor{conred}{timeout}\newline19.7 GB & \textcolor{conred}{timeout}\newline20.3 GB & \textcolor{conred}{timeout}\newline20.1 GB & \textbf{579.7 s}\newline19.8 GB & \textcolor{conred}{timeout}\newline19.8 GB & \textcolor{green}{\textbf{2.28 s}}\newline0.35 GB\\[1mm]\midrule
+\rowcolor{colshade}\textbf{PUP}\newline$N=200$ & \textcolor{conred}{timeout}\newline9.5 GB & \textcolor{conred}{timeout}\newline20.6 GB & 444.8 s\newline24.4 GB & \textbf{227.1 s}\newline12.7 GB & 237.5 s\newline12.6 GB & \textcolor{green}{\textbf{50.9 s}}\newline12.8 GB\\[1mm]\midrule
+\textbf{HRP}\newline$N=20$ & \textcolor{green}{\textbf{0.25 s}}\newline0.03 GB & 0.45 s\newline0.05 GB & \textbf{0.34 s}\newline0.04 GB & 0.51 s\newline0.05 GB & 8.11 s\newline0.05 GB & 15.33 s\newline1.70 GB\newline(\texttt{dom}: 1.79 s)\\[1mm]\bottomrule
 \end{tabular}\par\smallskip\raggedright
-{\scriptsize Total time per row: \textcolor{green}{\textbf{green bold = fastest}}; \textbf{bold = second fastest}. \textcolor{cBaselineText}{Baseline: no domain heuristic.}}\par\medskip
+{\scriptsize Total time and peak RSS: \textcolor{green}{\textbf{green bold = fastest}}; \textbf{bold = second fastest}.}\par\medskip
 \keybox{\footnotesize
-\begin{itemize}\setlength{\itemsep}{1mm}
-\item \textbf{BSP, max $n$:} \textcolor{cBaselineText}{Baseline 150}, \vgc{} 130, \vga{} 60, \cmpCpp{} 160, \cmpProlog{} 150, \valpha{} 200.
-\item \textbf{PUP, max $N$:} \textcolor{cBaselineText}{Baseline 80}, \vgc{} 60; \vga{}, \cmpCpp{}, \cmpProlog{} and \valpha{} 200.
-\item \textbf{HRP:} ground + init dominate \cmpCpp{}; repeated queries dominate \cmpProlog{}.
-\end{itemize}}
+\textbf{Comparison size:} largest instance solved by \cmpCpp{} in each family. Timeout means the \textbf{600~s time limit}, not memory exhaustion.}\par\smallskip
+\keybox{\footnotesize
+\textbf{HRP runtime costs:} \textbf{C++} spends most of its time grounding and initializing the program. \textbf{Prolog} spends most of its time evaluating heuristic queries during search.}
 \end{frame}
 
 % -------------------------------------------------------------------------

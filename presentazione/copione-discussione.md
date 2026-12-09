@@ -31,7 +31,7 @@ L’obiettivo della tesi è portare la valutazione dinamica delle euristiche den
 
 **Da dire.**
 Con la semantica clingo, not c richiede c assegnato falso; con quella Alpha-like vale anche quando è libero.
-Per gli aggregati, clingo usa un valore quando il risultato esatto è stabilito: gli atomi ancora liberi possono influenzarlo. La lettura Alpha-like calcola invece il valore corrente dagli atomi veri e aggiorna il valore e il peso durante la ricerca. Questo vale per somma, conteggio, minimo e massimo.
+Per i binding aggregati, LC aspetta che tutti gli atomi coinvolti siano assegnati veri o falsi. La lettura Alpha-like calcola invece l’aggregato dagli atomi attualmente veri. Questo vale per somma, conteggio, minimo e massimo.
 BSP e PUP condividono un ostacolo: quando la guardia negativa nativa è soddisfatta, le regole del problema hanno già fissato il target. Alpha-like permette di guidarlo prima.
 In HRP alcune regole di riuso sono già utilizzabili; il vantaggio riguarda le guardie dei collocamenti. Qui le euristiche non hanno aggregati dinamici.
 
@@ -109,8 +109,8 @@ I tempi totali osservati sono quasi mezzo secondo per entrambi: la riduce le sce
 ## 8. Confronto fra sistemi
 
 **Da dire.**
-Questa tabella raccoglie i tempi totali sulle stesse istanze e include entrambi i backend.
-Su BSP e PUP, dove domina la preparazione, C++ e Prolog rimangono relativamente vicini. Su HRP il costo delle query ripetute emerge chiaramente: Prolog impiega otto secondi contro circa mezzo secondo del C++.
+Questa tabella raccoglie i tempi totali alla massima dimensione risolta da LA C++ per ciascuna famiglia: BSP centosessanta, PUP duecento e HRP venti. Ogni riga confronta tutti i sistemi sulla stessa istanza.
+Su BSP LA C++ termina entro il limite, mentre LA Prolog va in timeout. Su PUP i due backend rimangono relativamente vicini. Su HRP il C++ spende soprattutto nella preparazione del programma; Prolog invece nella valutazione delle query euristiche durante la ricerca, e impiega otto secondi contro circa mezzo secondo del C++.
 Alpha resta più veloce su BSP e PUP, mentre su queste istanze HRP clingo è più rapido.
 
 **Nota.** Baseline = clingo senza euristiche di dominio. I colori dei nomi distinguono i sistemi; nei tempi, verde e grassetto indicano il minimo; il solo grassetto indica il secondo minimo della riga. Con GA inclusa, il secondo tempo HRP è 0,34 s, ma questa variante omette alcune guardie dei collocamenti: non è una replica equivalente di LA. HRP: GC 0,45 s esterni contro LA C++ 0,51 s, ma i tempi interni sono 0,414 contro 0,406 s. LA risparmia 0,05 s nel solving e costa 0,042 s in più fuori dal solving. Non attribuire l’intero divario esterno al propagatore: una run e tempi brevi non dimostrano una superiorità stabile di GC.
@@ -179,4 +179,4 @@ Grazie per l’attenzione, sono a disposizione per le domande.
 | 10 | 9 |
 | **Totale** | **796** |
 
-**Contatori nelle tabelle aggiornate.** Choices e Conflicts sono statistiche clasp anche per il backend Prolog. Per i run in timeout sono conteggi parziali a 600 s. Alpha riporta guesses (asterisco), backtrack e backjump; non dispone qui di un contatore direttamente equivalente ai conflitti clasp. La RSS è memoria residente del processo, inclusa la JVM per Alpha. Le misure provengono da un run per configurazione.
+**Contatori nelle tabelle aggiornate.** Choices e Conflicts sono statistiche clasp anche per il backend Prolog. Per i run in timeout sono conteggi parziali a 600 s. Alpha riporta guesses, backtrack e backjump; non dispone qui di un contatore direttamente equivalente ai conflitti clasp. La RSS è memoria residente del processo, inclusa la JVM per Alpha. Le misure provengono da un run per configurazione.

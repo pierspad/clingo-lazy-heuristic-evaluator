@@ -112,7 +112,7 @@ def total_time_chart(agg, tidy, family, filename):
     Keep the next solved sample (notably PUP LC N=100) in the same curve.
     """
     import numpy as np
-    fig, ax = plt.subplots(figsize=(4.15, 3.65))
+    fig, ax = plt.subplots(figsize=(4.15, 4.0))
     settings = ["gc_noheur", "gc", "ga", "lc", "la", "la_prolog", "alpha"]
     for variant in settings:
         backend = "alpha-qh" if variant == "alpha" else "prolog" if variant == "la_prolog" else "native"
@@ -162,7 +162,6 @@ def total_time_chart(agg, tidy, family, filename):
                        20 if family != "HRP" else 2))
     ax.set_xlabel(f"{family} instance size " + ("n" if family == "BSP" else "N"))
     ax.set_ylabel("Total time (s, log scale)")
-    ax.set_title("C++, Prolog and Alpha Qh: total time", loc="left", color="#173044", pad=35)
     ax.axhline(600, color="#516777", lw=.7, ls=":", zorder=1)
     ax.text(.99, .98, "600 s limit", transform=ax.transAxes,
             ha="right", va="top", fontsize=6, color="#516777")
@@ -172,8 +171,6 @@ def total_time_chart(agg, tidy, family, filename):
                for v in settings]
     ax.legend(handles=handles, frameon=False, loc="lower left", bbox_to_anchor=(0, 1.01),
               ncol=4, fontsize=6.5, columnspacing=1.6, borderaxespad=0)
-    fig.text(.13, -.015, "Upward arrows: timeout (≥600 s). Lines guide the eye.",
-             fontsize=6, color="#516777")
     save(fig, filename)
 
 
