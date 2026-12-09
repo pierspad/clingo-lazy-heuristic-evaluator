@@ -42,10 +42,12 @@
 \headcommand {\beamer@framepages {18}{18}}
 \headcommand {\slideentry {0}{0}{19}{19/19}{}{1}}
 \headcommand {\beamer@framepages {19}{19}}
-\headcommand {\beamer@partpages {11}{19}}
-\headcommand {\beamer@subsectionpages {11}{19}}
-\headcommand {\beamer@sectionpages {11}{19}}
-\headcommand {\beamer@documentpages {19}}
-\headcommand {\gdef \inserttotalframenumber {9}}
+\headcommand {\slideentry {0}{0}{20}{20/20}{}{1}}
+\headcommand {\beamer@framepages {20}{20}}
+\headcommand {\beamer@partpages {11}{20}}
+\headcommand {\beamer@subsectionpages {11}{20}}
+\headcommand {\beamer@sectionpages {11}{20}}
+\headcommand {\beamer@documentpages {20}}
 \headcommand {\gdef \inserttotalframenumber {10}}
-\headcommand {\gdef \appendixtotalframenumber {9}}
+\headcommand {\gdef \inserttotalframenumber {10}}
+\headcommand {\gdef \appendixtotalframenumber {10}}

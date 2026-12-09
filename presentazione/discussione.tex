@@ -335,7 +335,8 @@ Max $N$: largest solved in the tested set.\\
 % -------------------------------------------------------------------------
 % Slide 8: Backends and comparison with Alpha
 % -------------------------------------------------------------------------
-\begin{frame}{Clingo variants and Alpha}
+\begin{frame}{Comparison with Alpha}
+\noindent{\scriptsize Same instance for all systems: largest size solved by \cmpCpp{} in each family.}\par\smallskip
 \centering\footnotesize\tablerules\setlength{\tabcolsep}{3pt}\setlength{\extrarowheight}{5pt}
 \begin{tabular}{>{\raggedright\arraybackslash}p{1.35cm}V>{\raggedright\arraybackslash}p{1.65cm}V>{\raggedright\arraybackslash}p{1.25cm}V>{\raggedright\arraybackslash}p{1.45cm}V>{\raggedright\arraybackslash}p{1.85cm}V>{\raggedright\arraybackslash}p{1.95cm}V>{\raggedright\arraybackslash}p{2.35cm}}
 \toprule
@@ -345,25 +346,27 @@ Max $N$: largest solved in the tested set.\\
 \textbf{HRP}\newline$N=20$ & \textcolor{green}{\textbf{0.25 s}}\newline0.03 GB & 0.45 s\newline0.05 GB & \textbf{0.34 s}\newline0.04 GB & 0.51 s\newline0.05 GB & 8.11 s\newline0.05 GB & 15.33 s\newline1.70 GB\\[1mm]\bottomrule
 \end{tabular}\par\smallskip\raggedright
 {\scriptsize Total time and peak RSS: \textcolor{green}{\textbf{green bold = fastest}}; \textbf{bold = second fastest}.}\par\medskip
-\keybox{\footnotesize
-\textbf{Comparison size:} largest instance solved by \cmpCpp{} in each family. Timeout means the \textbf{600~s time limit}, not memory exhaustion.}\par\smallskip
-\keybox{\footnotesize
-\textbf{HRP runtime costs:} \textbf{C++} spends most of its time grounding and initializing the program. \textbf{Prolog} spends most of its time evaluating heuristic queries during search.}
+{\footnotesize\raggedright
+\heading{BSP and PUP: the base program still has to be grounded}\par\smallskip
+Lazy heuristics reduce clingo's cost, but Alpha also grounds the problem lazily.\par\medskip
+\heading{HRP: evaluating the heuristic can cost more than the search saves}\par\smallskip
+C++ maintains the ranking incrementally. Prolog repeats relational queries at each decision.\par}
 \end{frame}
 
 % -------------------------------------------------------------------------
 % Slide 9: Main findings & Contribution
 % -------------------------------------------------------------------------
 \begin{frame}{Conclusions}
-\card[1.8cm]{\strut\heading{1. Compact heuristic descriptions inside clingo}}{%
-Guidance computed during search, with incremental C++ or relational SWI-Prolog.\\[.6mm]
-\textbf{BSP:} 1,010,200 ground directives become two templates ($n=100$).}\par\smallskip
-\card[1.8cm]{\strut\heading{2. Useful guidance on the studied encodings}}{%
-\textbf{PUP:} largest solved $N$ rises from 60 with \vgc{} to 200 with \vla{}.\\[.6mm]
-\textbf{HRP:} 2,397 choices with \vgc{} become 122 with \vla{} ($N=20$).}\par\smallskip
-\card[1.8cm]{\strut\heading{3. Total time depends on the remaining costs}}{%
-Base grounding dominates BSP/PUP; fewer HRP choices do not deliver lower total time.\\[.6mm]
-Prolog offers relational expressiveness at the cost of repeated query evaluation.}
+\heading{A lazy heuristic propagator for clingo}\par\smallskip
+{\footnotesize A working propagator with C++ and SWI-Prolog backends.\\
+On BSP, two templates replace 1,010,200 ground heuristic directives ($n=100$).}\par\bigskip
+\heading{PUP: lower time and memory at the same instance size}\par\smallskip
+{\footnotesize At $N=200$, \vla{} C++ uses about half the time and memory of \vga{}:\\
+\textbf{227 s and 12.7 GB}, compared with \textbf{445 s and 24.4 GB}.}\par\bigskip
+\heading{The remaining costs still matter}\par\smallskip
+{\footnotesize Grounding the base program remains expensive on BSP and PUP.\\
+On HRP, fewer choices do not produce a lower total time than the Baseline.}\par\bigskip
+{\footnotesize\textbf{Next steps:} automate translation and validate on more instances.}
 \end{frame}
 
 % -------------------------------------------------------------------------
@@ -634,6 +637,24 @@ Removing it also lets the directive remain active after the cabinet becomes full
 \end{column}
 \end{columns}\medskip
 \keybox{\footnotesize The problem constraints still enforce valid placements. The approximation changes heuristic guidance, so \vga{} is not established as equivalent to the Alpha-like policy on HRP.}
+\end{frame}
+
+
+% Backup: separate domain encoding quality from heuristic representation cost.
+\begin{frame}{BSP: a compact encoding changes the picture}
+\noindent{\footnotesize Replace the comparison of two sums with one bounded aggregate.\\
+At $n=200$, all variants solve the instance; the heuristic-free baseline is already fast.}\par\medskip
+\centering\footnotesize\tablerules\renewcommand{\arraystretch}{1.35}
+\begin{tabular}{@{}lrrrr@{}}\toprule
+\textbf{Compact variant} & \textbf{Rules} & \textbf{Grounding (s)} & \textbf{Total (s)} & \textbf{Choices}\\\midrule
+\vgcn & 604 & 0.004 & 0.004 & 60\\
+\vgc & 8,161,998 & 44.32 & 45.35 & 100\\
+\rowcolor{panelblue}\vla{} C++ & 606 & 0.02 & 0.03 & 197\\\bottomrule
+\end{tabular}\par\smallskip\raggedright
+{\scriptsize Times are internal clingo measurements, not external wall time. One run per configuration.}\par\medskip
+\heading{Two separate questions}\par\smallskip
+{\footnotesize Does the heuristic help search? Here, the baseline already needs only 60 choices.\\[2mm]
+What does its representation cost? Ground directives still add millions of rules; lazy templates add two.}
 \end{frame}
 
 \end{document}
