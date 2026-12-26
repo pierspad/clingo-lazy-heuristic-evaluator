@@ -1,0 +1,348 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Runscript per la suite "Lazy Heuristics / Dynamic Aggregates".
+
+  ASSI DELL'ESPERIMENTO
+    * backend  -> due SYSTEM:   clingo-native (C++), clingo-prolog (SWI in-process)
+    * variante -> SETTING:      g* = ground-and-solve, l* = lazy/dynamic-aggregates
+                                (la prima lettera) ; *c = clingo-like, *a = alpha-like
+    * famiglia -> BENCHMARK:    BSP (parametrico n), PUP (double-*.asp), HRP (house-*.asp)
+
+  PIU' UN TERZO SYSTEM FUORI MATRICE
+    * alpha-qh -> il solver lazy-grounding Alpha (variante -uqh) come
+      RIFERIMENTO ESTERNO, non come terzo backend: due setting soltanto
+      (encoding dei paper + suo baseline senza euristiche), solo su bsp/pup.
+      V. il commento esteso sopra il suo <system>.
+
+  COME SI COMBINANO
+    Ogni SETTING porta uno o piu' <encoding> taggati per famiglia
+    (encoding_tag = bsp|pup|hrp). Ogni <folder> di benchmark ha lo stesso
+    encoding_tag: cosi' la variante "gc" usa l'encoding BSP_gc.lp sui BSP,
+    PUP_gc.lp sui PUP, ecc. L'attributo `tag` del setting indica invece a
+    quali famiglie la variante si applica (le varianti BSP-only ga_weak/
+    la_aux/la_co e l'intera famiglia *_co hanno tag="bsp" e non vengono
+    eseguite su PUP/HRP).
+    I runtag selezionano i setting per famiglia via `tag`.
+
+  ESECUZIONE
+    Entrambi i system vengono eseguiti automaticamente da ogni runtag
+    (il runtag non fissa il system): clingo-native usa encodings-native/,
+    clingo-prolog usa encodings-prolog/.
+
+  Riga di comando finale (vedi templates/seq-generic.sh):
+    programs/SYSTEM  [opzioni clingo]  ISTANZA  ENCODING...
+  con runlim a imporre il timeout (real-time-limit) e la memoria (space-limit).
+-->
+<runscript output="output">
+
+  <!-- ===================== MACCHINE ===================== -->
+  <machine name="local" cpu="local-dev" memory="local"/>
+  <machine name="hpc"   cpu="cluster"   memory="cluster"/>
+
+  <!-- ===================== TEMPLATE DI RUN ===================== -->
+  <config name="seq-generic" template="templates/seq-generic.sh"/>
+
+  <!-- ===================== SYSTEM: BACKEND NATIVE ===================== -->
+  <system name="clingo-native" version="1.0" measures="clasp" config="seq-generic"
+          cmdline="--stats=2 --heuristic=Domain -n 1">
+
+    <setting name="gc_noheur" tag="bsp pup hrp">
+      <encoding file="../encodings-native/1_BSP/BSP_gc_noheur.lp" encoding_tag="bsp"/>
+      <encoding file="../encodings-native/2_PUP/PUP_gc_noheur.lp" encoding_tag="pup"/>
+      <encoding file="../encodings-native/3_HRP/HRP_gc_noheur.lp" encoding_tag="hrp"/>
+    </setting>
+    <setting name="gc" tag="bsp pup hrp">
+      <encoding file="../encodings-native/1_BSP/BSP_gc.lp" encoding_tag="bsp"/>
+      <encoding file="../encodings-native/2_PUP/PUP_gc.lp" encoding_tag="pup"/>
+      <encoding file="../encodings-native/3_HRP/HRP_gc.lp" encoding_tag="hrp"/>
+    </setting>
+    <setting name="ga" tag="bsp pup hrp">
+      <encoding file="../encodings-native/1_BSP/BSP_ga.lp" encoding_tag="bsp"/>
+      <encoding file="../encodings-native/2_PUP/PUP_ga.lp" encoding_tag="pup"/>
+      <encoding file="../encodings-native/3_HRP/HRP_ga.lp" encoding_tag="hrp"/>
+    </setting>
+    <setting name="la" tag="bsp pup hrp">
+      <encoding file="../encodings-native/1_BSP/BSP_la.lp" encoding_tag="bsp"/>
+      <encoding file="../encodings-native/2_PUP/PUP_la.lp" encoding_tag="pup"/>
+      <encoding file="../encodings-native/3_HRP/HRP_la.lp" encoding_tag="hrp"/>
+    </setting>
+    <setting name="lc" tag="bsp pup hrp">
+      <encoding file="../encodings-native/1_BSP/BSP_lc.lp" encoding_tag="bsp"/>
+      <encoding file="../encodings-native/2_PUP/PUP_lc.lp" encoding_tag="pup"/>
+      <encoding file="../encodings-native/3_HRP/HRP_lc.lp" encoding_tag="hrp"/>
+    </setting>
+    <!-- varianti SOLO BSP -->
+    <setting name="ga_weak" tag="bsp">
+      <encoding file="../encodings-native/1_BSP/BSP_ga_weak.lp" encoding_tag="bsp"/>
+    </setting>
+    <setting name="la_aux" tag="bsp">
+      <encoding file="../encodings-native/1_BSP/BSP_la_aux.lp" encoding_tag="bsp"/>
+    </setting>
+    <setting name="la_co" tag="bsp">
+      <encoding file="../encodings-native/1_BSP/BSP_la_co.lp" encoding_tag="bsp"/>
+    </setting>
+    <!-- famiglia _co completa (2026-09-02). Con il vincolo di bilanciamento in
+         forma compatta il programma base sparisce (366 regole a n=120 contro
+         52.8M), quindi cio' che il grounding misura e' la sola componente
+         euristica: due fatti per la/lc, Theta(n^3) direttive per gc/ga/ga_weak,
+         zero per gc_noheur. Equivalenza dei modelli verificata contro le
+         varianti non-_co a n=10 e n=14 (80 e 794 answer set, insiemi identici). -->
+    <setting name="gc_noheur_co" tag="bsp">
+      <encoding file="../encodings-native/1_BSP/BSP_gc_noheur_co.lp" encoding_tag="bsp"/>
+    </setting>
+    <setting name="gc_co" tag="bsp">
+      <encoding file="../encodings-native/1_BSP/BSP_gc_co.lp" encoding_tag="bsp"/>
+    </setting>
+    <setting name="ga_co" tag="bsp">
+      <encoding file="../encodings-native/1_BSP/BSP_ga_co.lp" encoding_tag="bsp"/>
+    </setting>
+    <setting name="ga_weak_co" tag="bsp">
+      <encoding file="../encodings-native/1_BSP/BSP_ga_weak_co.lp" encoding_tag="bsp"/>
+    </setting>
+    <setting name="lc_co" tag="bsp">
+      <encoding file="../encodings-native/1_BSP/BSP_lc_co.lp" encoding_tag="bsp"/>
+    </setting>
+  </system>
+
+  <!-- ===================== SYSTEM: BACKEND PROLOG ===================== -->
+  <system name="clingo-prolog" version="1.0" measures="clasp" config="seq-generic"
+          cmdline="--stats=2 --heuristic=Domain -n 1">
+
+    <setting name="gc_noheur" tag="bsp pup hrp">
+      <encoding file="../encodings-prolog/1_BSP/BSP_gc_noheur.lp" encoding_tag="bsp"/>
+      <encoding file="../encodings-prolog/2_PUP/PUP_gc_noheur.lp" encoding_tag="pup"/>
+      <encoding file="../encodings-prolog/3_HRP/HRP_gc_noheur.lp" encoding_tag="hrp"/>
+    </setting>
+    <setting name="gc" tag="bsp pup hrp">
+      <encoding file="../encodings-prolog/1_BSP/BSP_gc.lp" encoding_tag="bsp"/>
+      <encoding file="../encodings-prolog/2_PUP/PUP_gc.lp" encoding_tag="pup"/>
+      <encoding file="../encodings-prolog/3_HRP/HRP_gc.lp" encoding_tag="hrp"/>
+    </setting>
+    <setting name="ga" tag="bsp pup hrp">
+      <encoding file="../encodings-prolog/1_BSP/BSP_ga.lp" encoding_tag="bsp"/>
+      <encoding file="../encodings-prolog/2_PUP/PUP_ga.lp" encoding_tag="pup"/>
+      <encoding file="../encodings-prolog/3_HRP/HRP_ga.lp" encoding_tag="hrp"/>
+    </setting>
+    <setting name="la" tag="bsp pup hrp">
+      <encoding file="../encodings-prolog/1_BSP/BSP_la.lp" encoding_tag="bsp"/>
+      <encoding file="../encodings-prolog/2_PUP/PUP_la.lp" encoding_tag="pup"/>
+      <encoding file="../encodings-prolog/3_HRP/HRP_la.lp" encoding_tag="hrp"/>
+    </setting>
+    <setting name="lc" tag="bsp pup hrp">
+      <encoding file="../encodings-prolog/1_BSP/BSP_lc.lp" encoding_tag="bsp"/>
+      <encoding file="../encodings-prolog/2_PUP/PUP_lc.lp" encoding_tag="pup"/>
+      <encoding file="../encodings-prolog/3_HRP/HRP_lc.lp" encoding_tag="hrp"/>
+    </setting>
+    <!-- varianti SOLO BSP -->
+    <setting name="ga_weak" tag="bsp">
+      <encoding file="../encodings-prolog/1_BSP/BSP_ga_weak.lp" encoding_tag="bsp"/>
+    </setting>
+    <setting name="la_aux" tag="bsp">
+      <encoding file="../encodings-prolog/1_BSP/BSP_la_aux.lp" encoding_tag="bsp"/>
+    </setting>
+    <setting name="la_co" tag="bsp">
+      <encoding file="../encodings-prolog/1_BSP/BSP_la_co.lp" encoding_tag="bsp"/>
+    </setting>
+    <!-- famiglia _co completa: v. il commento nel system clingo-native.
+         Le quattro varianti ground sono byte-identiche a quelle native
+         (non usano il DSL), lc_co differisce solo per clingo_not + gating. -->
+    <setting name="gc_noheur_co" tag="bsp">
+      <encoding file="../encodings-prolog/1_BSP/BSP_gc_noheur_co.lp" encoding_tag="bsp"/>
+    </setting>
+    <setting name="gc_co" tag="bsp">
+      <encoding file="../encodings-prolog/1_BSP/BSP_gc_co.lp" encoding_tag="bsp"/>
+    </setting>
+    <setting name="ga_co" tag="bsp">
+      <encoding file="../encodings-prolog/1_BSP/BSP_ga_co.lp" encoding_tag="bsp"/>
+    </setting>
+    <setting name="ga_weak_co" tag="bsp">
+      <encoding file="../encodings-prolog/1_BSP/BSP_ga_weak_co.lp" encoding_tag="bsp"/>
+    </setting>
+    <setting name="lc_co" tag="bsp">
+      <encoding file="../encodings-prolog/1_BSP/BSP_lc_co.lp" encoding_tag="bsp"/>
+    </setting>
+  </system>
+
+  <!-- ===================== SYSTEM: ALPHA (Qh) =====================
+       Terzo system, ma di natura diversa dagli altri due: non e' un terzo
+       BACKEND del meccanismo di questa tesi, e' il SISTEMA DI RIFERIMENTO
+       esterno. Alpha e' il solver lazy-grounding dei paper Comploi-Taupe, e
+       la sua variante "Qh" (-uqh, euristiche valutate come query Prolog) e'
+       l'unica implementazione esistente degli aggregati dinamici nelle
+       euristiche: cioe' esattamente la semantica che gli encoding la/lc
+       riproducono dentro clingo. Serve a rispondere a "quanto costa ottenere
+       quella semantica restando in ground-and-solve, rispetto a prenderla da
+       chi la implementa nativamente".
+
+       NIENTE MATRICE QUI. Gli assi approccio x semantica descrivono le
+       varianti di UN encoding dentro clingo; Alpha non ha varianti, ha un
+       encoding solo. I due setting sono l'encoding dei paper e il suo
+       baseline interno (-ids, euristiche ignorate), che sta ad `alpha` come
+       `gc_noheur` sta a `gc`.
+
+       ENCODING: presi TALI E QUALI dal supplementary material dei paper
+       (v. le intestazioni in ../encodings-alpha/). Non sono traduzioni
+       fatte qui - e' questo che rende il confronto difendibile.
+
+       FAMIGLIE: tutte e tre. bsp e pup vengono dal supplementary material
+       di "Dynamic Aggregates ..."; hrp dall'encoding degli autori per
+       "Domain-specific Heuristics in ASP" (HRP e' la Case Study 1 della sua
+       Sezione 6.2), che sta in ALPHA/src/test/resources/DomainHeuristics/
+       House/ ed e' copiato verbatim in ../encodings-alpha/3_HRP/.
+
+       ATTENZIONE a cosa misura HRP: le sue euristiche NON usano aggregati
+       dinamici (condizioni con letterali normali e pesi aritmetici;
+       l'aggregato sta una regola piu' in la', in fullCabinet/fullRoom).
+       Quindi HRP confronta ground-and-solve contro lazy grounding a parita'
+       di euristica, isolando l'effetto che su BSP/PUP e' mescolato a quello
+       degli aggregati dinamici. E' un controllo, non un terzo doppione.
+       Per la stessa ragione qui -uqh non ha niente di dinamico da valutare:
+       v. il setting alpha_dom qui sotto.
+
+       Le istanze house-*.asp scrivono i fatti legacy con nomi piatti,
+       l'encoding degli autori li legge dentro legacyConfig/1: il raccordo
+       (sette regole di sola rinomina) e' in HRP_alpha_bridge.asp, elencato
+       come secondo <encoding> con lo stesso encoding_tag - benchmark-tool
+       accoda tutti gli encoding di un tag sulla riga di comando.
+
+       Riga di comando (v. programs/alpha-qh-1.0): Alpha vuole "-i file",
+       non argomenti posizionali, e le istanze BSP vanno tradotte da
+       "#const n=N." a "max_Value(N)."; se ne occupa il wrapper.
+       I -f replicano i #show degli encoding clingo, cosi' che nessuno dei
+       due sistemi paghi la stampa dei predicati ausiliari: i filtri per
+       predicati assenti in un dato encoding sono innocui.
+  -->
+  <system name="alpha-qh" version="1.0" measures="alpha" config="seq-generic"
+          cmdline="-st -n 1 -f sum_B -f sum_C -f b -f c -f assigned_zone_unit -f assigned_sensor_unit -f cabinetTOthing -f roomTOcabinet">
+
+    <setting name="alpha" tag="bsp pup hrp" cmdline="-uqh">
+      <encoding file="../encodings-alpha/1_BSP/BSP_alpha.asp" encoding_tag="bsp"/>
+      <encoding file="../encodings-alpha/2_PUP/PUP_alpha.asp" encoding_tag="pup"/>
+      <encoding file="../encodings-alpha/3_HRP/HRP_alpha.asp" encoding_tag="hrp"/>
+      <encoding file="../encodings-alpha/3_HRP/HRP_alpha_bridge.asp" encoding_tag="hrp"/>
+    </setting>
+    <setting name="alpha_noheur" tag="bsp pup hrp" cmdline="-ids">
+      <encoding file="../encodings-alpha/1_BSP/BSP_alpha.asp" encoding_tag="bsp"/>
+      <encoding file="../encodings-alpha/2_PUP/PUP_alpha.asp" encoding_tag="pup"/>
+      <encoding file="../encodings-alpha/3_HRP/HRP_alpha.asp" encoding_tag="hrp"/>
+      <encoding file="../encodings-alpha/3_HRP/HRP_alpha_bridge.asp" encoding_tag="hrp"/>
+    </setting>
+
+    <!-- HRP-only: euristiche domain-specific valutate dallo store NATIVO di
+         Alpha, senza -uqh. Due ragioni.
+         (1) E' la modalita' usata dal paper da cui l'encoding HRP proviene:
+             senza aggregati dinamici nelle condizioni, -uqh paga il ponte
+             verso Prolog per valutare condizioni che Alpha sa gia' valutare
+             da solo. Il confronto alpha vs alpha_dom sulla STESSA famiglia
+             misura quindi esattamente quanto costa -uqh a vuoto — un numero
+             che al momento in tesi non c'e'.
+         (2) E' anche la rete di sicurezza della campagna: e' l'unica delle
+             tre modalita' verificabile senza SWI-Prolog+JPL, ed e' stata
+             provata in locale su house-2/4/10/20 (SAT, bt=0, soluzioni
+             ricontrollate contro i vincoli HRP con clingo). Se -uqh su HRP
+             desse problemi sul cluster, i dati HRP-vs-Alpha esistono lo
+             stesso e non serve rilanciare la campagna.
+         NON e' estesa a bsp/pup: li' senza -uqh l'aggregato nell'euristica
+         verrebbe valutato staticamente e l'euristica non bilancerebbe nulla
+         (v. l'intestazione di programs/alpha-qh-1.0), cioe' sarebbe un run
+         con una semantica sbagliata, non una variante. -->
+    <setting name="alpha_dom" tag="hrp" cmdline="">
+      <encoding file="../encodings-alpha/3_HRP/HRP_alpha.asp" encoding_tag="hrp"/>
+      <encoding file="../encodings-alpha/3_HRP/HRP_alpha_bridge.asp" encoding_tag="hrp"/>
+    </setting>
+  </system>
+
+  <!-- ===================== JOB ===================== -->
+  <!-- timeout/memout in secondi / MB. parallel=1 per misure di tempo pulite. -->
+  <seqjob  name="seq-local" timeout="300s" runs="1" memout="30000" parallel="1"/>
+  <!-- walltime ridotta da 23h59m59s a 2h (2026-07-10): con script_mode="timeout"
+       btool impacchetta i run in sequenza finche' non riempie la walltime, poi
+       ne apre uno nuovo (vedi commento sotto il <project>). Walltime piu' corta
+       = piu' *.dist per project = piu' allocazioni SLURM esclusive concorrenti,
+       usando meglio i nodi liberi della partizione invece di tenerne 3
+       impegnati per ~24h a testa.
+       partition: kr-slv e' comunque escluso, nessuna association per l'utente
+       (vedi sacctmgr show associations) - fallirebbe in sottomissione.
+
+       partition="kr" (2026-08-14, era "kr,kr-big"): i due nodi di kr-big
+       hanno hardware diverso da quelli di kr, e SLURM dispacciava su
+       entrambe le partizioni indifferentemente. Il risultato era che tre
+       varianti BSP che groundano lo STESSO programma (gc_noheur, la, lc)
+       mostravano tempi di grounding divergenti del 28% mediano e del 46% a
+       n=140, abbastanza da spostare la frontiera di una variante al top del
+       range - una differenza dovuta al nodo, non alla variante. Il capitolo
+       Risultati ha dovuto dichiararlo come caveat (sec:node-variance).
+       Questo valore e' comunque solo il DEFAULT statico: gli script di run
+       lo sovrascrivono con $HPC_PARTITION e aggiungono un vincolo di
+       esclusione ("sbatch ..exclude") per i nodi non omogenei dentro la
+       partizione (v. scripts/hpc_target.sh, che e'
+       l'unica fonte di verita' condivisa con i guard srun e compile_all.sh).
+       Non alza il rischio di memout: memout=30000 e' un limite software di
+       runlim, non la RAM fisica del nodo, quindi rinunciare alla RAM in piu'
+       di kr-big non cambia il risultato "ground muore di memout su PUP
+       grande"; toglie solo il margine contro un OOM-killer di sistema prima
+       del memout pulito, che sui nodi kr non si e' mai osservato. -->
+  <distjob name="dist-hpc"  timeout="600s" runs="1" memout="30000"
+           script_mode="timeout" walltime="2h" cpt="4" partition="kr"/>
+
+  <!-- ===================== BENCHMARK (una famiglia per benchmark) ===================== -->
+  <benchmark name="BSP">
+    <folder path="benchmarks/BSP" encoding_tag="bsp"/>
+  </benchmark>
+  <benchmark name="PUP">
+    <folder path="benchmarks/PUP" encoding_tag="pup"/>
+  </benchmark>
+  <benchmark name="HRP">
+    <folder path="benchmarks/HRP" encoding_tag="hrp"/>
+  </benchmark>
+
+  <!-- ===================== PROGETTI ===================== -->
+  <!-- Studio LOCALE (sequenziale). -->
+  <project name="study-local" job="seq-local">
+    <runtag machine="local" benchmark="BSP" tag="bsp"/>
+    <runtag machine="local" benchmark="PUP" tag="pup"/>
+    <runtag machine="local" benchmark="HRP" tag="hrp"/>
+  </project>
+
+  <!-- Studio su CLUSTER (SLURM, distribuito).
+       Split in 3 project (uno per famiglia) invece di un unico project
+       "study-hpc" monolitico: prima "btool gen" produceva un solo *.dist
+       che eseguiva BSP+PUP+HRP in sequenza dentro UNA sola allocazione
+       SLURM (visto nello smoke test: "Found 1 jobs to dispatch").
+       Dentro ciascun project, con walltime="2h" (vedi <distjob> sopra)
+       "btool gen" produce PIU' *.dist per project, non piu' uno solo:
+       BSP (560 run: 20 istanze [10..200 step 10, esteso 2026-07-22] x
+       [13 setting x 2 backend clingo + 2 setting alpha]; era 360 con 8
+       setting, la famiglia _co completa ne ha aggiunti 5 il 2026-09-02)
+       -> ~45 *.dist stimati, PUP (120 run: 10 istanze x [5 setting x 2 backend + 2
+       alpha]) e HRP (130 run: 10 istanze x [5 setting x 2 backend + 3
+       alpha, il terzo e' alpha_dom]) -> ~10 *.dist ciascuno,
+       per un totale di ~50 job SLURM invece di 3-4 (stima approssimata:
+       "run per *.dist" dipende dal tempo reale di ciascun run, che ora va
+       fino a 600s/run col timeout alzato, non solo dal conteggio). Restano
+       comunque ben sotto il MaxSubmit=100 per utente su kr/kr-big (sacctmgr,
+       verificato 2026-07-10).
+       "btool run-dist" (default -j 100) li sottomette tutti; SLURM li
+       accoda e li fa partire via via che i nodi di kr (10) si liberano,
+       invece di tenerne solo 3 impegnati per l'intera durata. E' anche il
+       motivo per cui il pinning sceglie un GRUPPO di nodi omogenei e non un
+       nodo solo: con i job dichiarati "exclusive", un nodo solo vuol dire
+       una allocazione alla volta e la campagna passa da ore a giorni.
+       I 3/4_run_benchmark_*.sh ciclano comunque sui 3 nomi di project (uno
+       per famiglia): e' "btool run-dist" che, per ciascun project,
+       dispaccia tutti i suoi *.dist.
+       "parallel=1" nel <seqjob>/<distjob> resta invariato: il
+       parallelismo e' TRA i job (nodi/allocazioni diverse), non dentro lo
+       stesso job (che resta sequenziale), cosi' le misure di tempo restano
+       pulite. -->
+  <project name="study-hpc-bsp" job="dist-hpc">
+    <runtag machine="hpc" benchmark="BSP" tag="bsp"/>
+  </project>
+  <project name="study-hpc-pup" job="dist-hpc">
+    <runtag machine="hpc" benchmark="PUP" tag="pup"/>
+  </project>
+  <project name="study-hpc-hrp" job="dist-hpc">
+    <runtag machine="hpc" benchmark="HRP" tag="hrp"/>
+  </project>
+
+</runscript>

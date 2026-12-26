@@ -1,0 +1,69 @@
+Utilities
+test_folder/*.prova
+STUDIO
+_minted*/
+*.minted
+thesis/Tesi
+
+
+ALPHA
+# --- benchmark-tool (btool) artefatti generati ---
+# La macchina btool vive in test_folder/benchmark_folder_clingo/.
+test_folder/benchmark_folder_clingo/.venv
+test_folder/benchmark_folder_clingo/output/
+test_folder/benchmark_folder_clingo/results.xml
+test_folder/benchmark_folder_clingo/results.xlsx
+test_folder/benchmark_folder_clingo/eval.log
+test_folder/benchmark_folder_clingo/programs/runlim
+test_folder/benchmark_folder_clingo/**/__pycache__/
+# runscript derivati + artefatti degli script 1_/2_run_benchmark
+test_folder/benchmark_folder_clingo/runscripts/runscript.short.xml
+test_folder/benchmark_folder_clingo/runscripts/runscript.full.xml
+test_folder/benchmark_folder_clingo/output-short/
+test_folder/benchmark_folder_clingo/results-short.xml
+# grafici della short (sanity-check, restano dentro la cartella btool)
+test_folder/benchmark_folder_clingo/graphs-native/
+test_folder/benchmark_folder_clingo/graphs-prolog/
+test_folder/benchmark_folder_clingo/graphs-comparison-native-prolog/
+test_folder/benchmark_folder_clingo/graphs-comparison-clingo-alpha/
+# scratch/temporanei di generazione istanze
+test_folder/benchmark_folder_clingo/benchmarks/_short/
+test_folder/benchmark_folder_clingo/benchmarks/BSP_tmp/
+test_folder/benchmark_folder_clingo/benchmarks.bak/
+# insieme di nodi SLURM congelato per la campagna (generato sull'HPC da
+# scripts/hpc_target.sh: e' uno stato del cluster, non del repo)
+.hpc_target.conf
+thesis/feedback_javier.pdf
+thesis/feedback_javier_notes.md
+paper/Learning-to-solve-and-optimize-by-evolving-code.pdf
+thesis/INTENT.txt
+# Private documents and generated artifacts must remain local.
+/tmp/
+/.vscode/
+**/__pycache__/
+*.pyc
+.directory
+*.aux
+*.log
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.bbl
+*.bcf
+*.blg
+*.toc
+*.nav
+*.snm
+*.vrb
+/thesis/Tesi_Lazy_Heuristics/*.pdf
+/thesis/Tesi_Lazy_Heuristics/*.validation.xml
+/thesis/Tesi_Lazy_Heuristics/7 - Ringraziamenti.tex
+/presentazione/*.pdf
+/presentazione/Esempi di Presentazione Magistrale/
+/presentazione/poster.tex
+*.pem
+*.p12
+*.pfx
+.env
+.env.*
+/clingo-prolog/build-fp/

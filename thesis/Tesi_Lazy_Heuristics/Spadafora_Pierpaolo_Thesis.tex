@@ -1,0 +1,111 @@
+\documentclass[a4paper,12pt]{report}
+
+\usepackage[a4paper, left=3.5cm, right=2.5cm, top=3cm, bottom=3cm]{geometry}
+\renewcommand{\baselinestretch}{1.0}
+
+\usepackage{titling}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{float}
+\usepackage{placeins}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{minted}
+\usepackage{csquotes}
+\usepackage{pdfpages}
+% url viene caricato da hyperref: l'opzione va passata prima, altrimenti i
+% \path{...} lunghi (percorsi di file, URL in nota) non hanno alcun punto di
+% rottura e sforano il margine destro.
+\PassOptionsToPackage{hyphens}{url}
+\usepackage[pdfa,hidelinks]{hyperref}
+\Urlmuskip=0mu plus 1mu\relax
+
+%
+%\setkeys{Gin}{draft=true} 
+%
+
+\newcommand{\ThesisGraphQuality}{HD} % SD / HD
+\graphicspath{
+    {figures/}
+    {figures/diagrams/png/}
+    {figures/bsp/\ThesisGraphQuality/standard/}
+    {figures/bsp/\ThesisGraphQuality/no_la_co-no_ga_weak-no_la_aux/}
+}
+
+\setlist[itemize]{leftmargin=*, itemsep=2pt, topsep=4pt}
+\setlist[enumerate]{leftmargin=*, itemsep=2pt, topsep=4pt}
+\setlength{\emergencystretch}{3em}
+
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.7}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.8}
+\setcounter{topnumber}{3}
+\setcounter{totalnumber}{4}
+
+\usepackage[backend=biber,style=numeric,sorting=none]{biblatex}
+\addbibresource{bibliografia.bib}
+
+\hypersetup{
+    pdftitle={Lazy Declarative Heuristics in Answer Set Programming},
+    pdfauthor={Pierpaolo Spadafora},
+    pdfsubject={Design and evaluation of a lazy heuristic propagator for clingo},
+    pdfkeywords={Answer Set Programming, clingo, lazy heuristics, domain-specific heuristics},
+    pdfcreator={LaTeX},
+    pdfproducer={pdfTeX}
+}
+
+\definecolor{codebg}{RGB}{248,248,248}
+
+\usemintedstyle{friendly}
+
+\setminted{
+    bgcolor=codebg,
+    linenos,
+    numbersep=8pt,
+    breaklines,
+    autogobble,
+    fontsize=\footnotesize,
+    frame=single,
+    framesep=2mm
+}
+
+\setmintedinline{
+    breaklines,
+    fontsize=\footnotesize
+}
+
+\title{Lazy Declarative Heuristics in Answer Set Programming}
+\author{Pierpaolo Spadafora}
+\date{Academic Year 2025/2026}
+
+\begin{document}
+
+\pagenumbering{gobble}
+% Frontespizio firmato estratto dal PDF/A originale: conservarlo nel progetto.
+\input{0.1 - frontespizio} % Public, unsigned title page
+
+\clearpage
+\pagenumbering{roman}
+\tableofcontents
+
+\include{0.2 - abstract}
+
+\pagenumbering{arabic}
+\include{1 - Introduzione}
+\include{2 - Background}
+\include{3 - Metodologia}
+\include{4 - Implementazione}
+\include{5 - Risultati}
+\include{6 - DiscussioneConclusione}
+
+\printbibliography[heading=bibintoc]
+%\include{7 - Ringraziamenti}
+
+\end{document}

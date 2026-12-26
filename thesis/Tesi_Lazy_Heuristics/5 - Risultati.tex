@@ -1,0 +1,746 @@
+\chapter{Results}
+\label{sec:results}
+
+\section{Experimental Setup and Dataset}
+\label{sec:dataset}
+
+All experiments were executed on dedicated HPC cluster nodes requesting 4 cores, with hard limits of 600 seconds and 30~GB of RAM per run enforced by \texttt{runlim}. Both backends were compiled on the test hardware from clingo 5.8.0 sources, and the version of SWI-Prolog used was 10.0.2. The campaign was restricted to the fixed node set \texttt{kr-node[1-10]} in the SLURM partition \texttt{kr}; the archived node log records runs on nine of those nodes. Alpha used the research Qh build from the \texttt{domspec\_heuristics\_extended\_prolog} branch described in Section~\ref{sec:alpha-setup}, with a maximum JVM heap of \texttt{-Xmx28g}. The archived campaign metadata does not record the processor model or an exact Alpha source revision, which limits exact reproduction of the execution environment.
+
+The chapter first examines heuristic representation and search behaviour on BSP, PUP and HRP, using the native backend for the family plots. Section~\ref{sec:backend-summary} then compares C++ and Prolog directly, and Section~\ref{sec:per-decision-cost} explains their runtime costs. The remaining sections compare against Alpha, analyze the clingo-semantics variants, and test the ground simulations, auxiliary predicates and compact BSP encoding.
+
+The evaluation covers the benchmark suite defined in Section~\ref{sec:benchmarks}:
+\begin{itemize}[noitemsep,topsep=2pt]
+    \item BSP: $n \in \{10, 20, \ldots, 200\}$ ($20$ instances);
+    \item PUP: \texttt{double-$N$}, with $N \in \{20, 40, \ldots, 200\}$ ($10$ instances);
+    \item HRP: \texttt{house-$N$}, with $N \in \{2, 4, \ldots, 20\}$ persons ($10$ instances).
+\end{itemize}
+
+Across all benchmark families, every variant that fails at all fails first by timeout (denoted \emph{T@$N$} in the summary tables): the 600-second limit is always reached before the 30\,GB ceiling, so the frontiers reported here are time-bound throughout. Memory exhaustion does occur, but only on the standard BSP encoding at $n = 180$, where grounding the base program alone exceeds the budget; that is beyond the first failure point of every variant sharing that encoding and therefore never determines one.
+
+On BSP the two backends have identical choice and conflict counts on every instance both solve. On PUP and HRP, \texttt{la} choice counts differ by up to about fourteen percent relative to C++; differences can be larger for \texttt{lc}. Section~\ref{sec:backend-summary} discusses the effects of candidate ordering and auxiliary predicates on this comparison.
+
+\subsection{Campaign Overview and Failure Modes}
+\label{sec:campaign-overview}
+
+The primary performance comparison is between the heuristic-free baseline and the Alpha-like variants \texttt{ga} and \texttt{la}, subject to the translation and weight limits discussed below. The \texttt{gc} and \texttt{lc} variants serve as controls for transferring heuristics designed for Alpha-like partial assignments to a different interpretation; their poor performance does not establish an advantage over correctly adapted clingo heuristics.
+
+Tables~\ref{tab:overview-bsp}--\ref{tab:overview-hrp} summarize the outcome of the benchmark campaign, reporting the number of solved instances and the first failure point for each variant.
+In the BSP benchmark, solver failures scale predictably with instance size: once a variant fails at a given size, it also fails for all subsequent sizes, with timeouts representing the first failure mode in all cases (between $n=70$ and $n=170$). On PUP, however, difficulty does not scale monotonically with size: \texttt{lc} times out on \texttt{double-80} yet successfully solves \texttt{double-100}. With one instance and one run per size, the campaign cannot separate instance-specific difficulty from run-to-run variability. Section~\ref{sec:pup} examines the associated search effort.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lllll}
+\toprule
+ & \multicolumn{2}{c}{\textbf{native}} & \multicolumn{2}{c}{\textbf{Prolog}}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+\textbf{Variant} & \textbf{solved} & \textbf{first failure} & \textbf{solved} & \textbf{first failure}\\
+\midrule
+\texttt{gc\_noheur} & 15/20 & T@160 & 15/20 & T@160\\
+\texttt{gc}        & 13/20 & T@140 & 13/20 & T@140\\
+\texttt{ga}        & 6/20  & T@70  & 6/20  & T@70\\
+\texttt{ga\_weak}   & 14/20 & T@150 & 14/20 & T@150\\
+\texttt{la}        & \textbf{16/20} & \textbf{T@170} & \textbf{15/20} & \textbf{T@160}\\
+\texttt{lc}        & 15/20 & T@160 & 15/20 & T@160\\
+\midrule[\lightrulewidth]
+\texttt{la\_aux}    & 6/20  & T@70  & 8/20  & T@90\\
+\midrule[\lightrulewidth]
+\texttt{gc\_noheur\_co} & \textbf{20/20} & \textbf{---} & \textbf{20/20} & \textbf{---}\\
+\texttt{gc\_co}     & \textbf{20/20} & \textbf{---} & \textbf{20/20} & \textbf{---}\\
+\texttt{ga\_co}     & \textbf{20/20} & \textbf{---} & \textbf{20/20} & \textbf{---}\\
+\texttt{ga\_weak\_co} & \textbf{20/20} & \textbf{---} & \textbf{20/20} & \textbf{---}\\
+\texttt{la\_co}     & \textbf{20/20} & \textbf{---} & \textbf{20/20} & \textbf{---}\\
+\texttt{lc\_co}     & \textbf{20/20} & \textbf{---} & \textbf{20/20} & \textbf{---}\\
+\bottomrule
+\end{tabular}
+\caption{BSP campaign overview ($n=10..200$, 600\,s / 30\,GB per run). The top block holds the four main variants, the heuristic-free baseline and the \texttt{ga\_weak} ablation of Section~\ref{sec:ga-weak}; the middle block holds the \texttt{la\_aux} ablation of Section~\ref{sec:aux-form}; the bottom block is the \texttt{\_co} family (Section~\ref{sec:constr-form}).}
+\label{tab:overview-bsp}
+\end{table}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lllll}
+\toprule
+ & \multicolumn{2}{c}{\textbf{native}} & \multicolumn{2}{c}{\textbf{Prolog}}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+\textbf{Variant} & \textbf{solved} & \textbf{first failure} & \textbf{solved} & \textbf{first failure}\\
+\midrule
+\texttt{gc\_noheur} & 4/10  & T@100 & 4/10  & T@100\\
+\texttt{gc}        & 3/10  & T@80  & 3/10  & T@80\\
+\texttt{ga}        & \textbf{10/10} & \textbf{---} & \textbf{10/10} & \textbf{---}\\
+\texttt{la}        & \textbf{10/10} & \textbf{---} & \textbf{10/10} & \textbf{---}\\
+\texttt{lc}        & 4/10  & T@80 (non-mon.) & 2/10 & T@60\\
+\bottomrule
+\end{tabular}
+\caption{PUP campaign overview (\texttt{double-$N$}, $N=20..200$, 600\,s / 30\,GB per run). \texttt{double-200} is the largest instance published with the reference encoding; dashes indicate \enquote{solved every available instance}.}
+\label{tab:overview-pup}
+\end{table}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lllll}
+\toprule
+ & \multicolumn{2}{c}{\textbf{native}} & \multicolumn{2}{c}{\textbf{Prolog}}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+\textbf{Variant} & \textbf{solved} & \textbf{first failure} & \textbf{solved} & \textbf{first failure}\\
+\midrule
+\texttt{gc\_noheur} & 10/10 & --- & 10/10 & ---\\
+\texttt{gc}        & 10/10 & --- & 10/10 & ---\\
+\texttt{ga}        & 10/10 & --- & 10/10 & ---\\
+\texttt{la}        & 10/10 & --- & 10/10 & ---\\
+\texttt{lc}        & 8/10  & T@18 & 6/10  & T@14\\
+\bottomrule
+\end{tabular}
+\caption{HRP campaign overview (\texttt{house-$N$}, $N=2..20$ persons, 600\,s / 30\,GB per run).}
+\label{tab:overview-hrp}
+\end{table}
+
+The maximum instance size solved provides different insights depending on the problem of choice.
+\begin{itemize}
+    \item \textbf{On BSP}, the solvability frontier alone does not separate the approaches. Variants sharing the same base encoding (\texttt{gc\_noheur}, \texttt{la}, and \texttt{lc}) all stop between $n=150$ and $n=160$, constrained by the heavy grounding of the base program. At $n=120$, \texttt{la} takes $0.04$\,s of solving with zero conflicts, whereas \texttt{lc} takes $49.1$\,s and reproduces the baseline's $78{,}565$ choices and $49{,}993$ conflicts. The ground simulation \texttt{ga} also achieves $n$ choices and zero conflicts through $n=50$, before its measured search deteriorates as discussed in Section~\ref{sec:ga-weak}. The compact \texttt{\_co} comparison in Table~\ref{tab:bsp-n120} exposes the grounding difference more directly.
+    \item \textbf{On PUP} (Table~\ref{tab:overview-pup}), the Alpha-like dynamic guidance lets both \texttt{ga} and \texttt{la} solve the entire range up to $N=200$, whereas the other variants stall around $N=80$ under search space explosion. At $N=200$, grounding accounts for $98.1\%$ of total clingo time in \texttt{ga} and $97.6\%$ in \texttt{la}; solving accounts for the remaining $1.9\%$ and $2.4\%$. The observed advantage is therefore dominated by grounding: \texttt{la} approximately halves grounding time and peak memory relative to \texttt{ga} (\textbf{12.7\,GB} vs \textbf{24.4\,GB}). This is not a comparison with identical rankings, since \texttt{ga}'s zone weights saturate (Section~\ref{sec:pup}).
+    \item \textbf{On HRP}, the frontier is uninformative because nearly all variants solve the entire suite; the evaluation centers instead on decision quality and on the misguidance observed in \texttt{lc}.
+\end{itemize}
+
+Three further trends are visible in the tables. First, the static ground simulation (\texttt{ga}) fails on BSP already at $n=70$, nine sizes earlier than the baseline, because saturation of clasp's weight field disrupts the heuristic ranking (Section~\ref{sec:ga-weak}). Second, the native C++ and Prolog backends yield identical frontiers whenever propagator queries remain cheap; where they diverge, the Prolog backend usually fails earlier due to evaluation overhead, particularly for \texttt{lc}, where the propagator is queried tens of thousands of times. The one exception is the \texttt{la\_aux} ablation, which reaches two sizes \emph{further} on Prolog, for the reason analyzed in Section~\ref{sec:per-decision-cost}. Third, \texttt{lc} shows two distinct failure modes of the clingo-like reading over partial assignments: on BSP the heuristic never activates, because its aggregate conditions are not satisfied at any decision point, whereas on HRP delayed evaluation produces misleading suggestions that degrade search by orders of magnitude (Section~\ref{sec:clingo-semantics}).
+
+
+\section{Reduction of the Ground Heuristic Component}
+\label{sec:footprint}
+
+The primary benefit of lazy evaluation is eliminating the materialization of heuristic directives during grounding. Figure~\ref{fig:combined-heuristics} and Table~\ref{tab:heur-growth} compare the number of heuristic entries the grounder materializes across instance sizes on BSP between the ground variants (\texttt{gc}, \texttt{ga}, \texttt{ga\_weak}) and the lazy ones (\texttt{la} and \texttt{lc}, together with the exploratory \texttt{la\_aux} and \texttt{la\_co}).
+
+As established in Section~\ref{sec:bsp}, static aggregate unrolling incurs a theoretical $\Theta(n^3)$ combinatorial explosion. The empirical counts reflect this scaling directly: the ground variants scale rapidly from $1{,}120$ directives at $n=10$ to over $1.34$ million at $n=110$. In contrast, the lazy representation remains invariant at exactly two template facts across all sizes, yielding a reduction factor of over $670{,}000\times$ at $n=110$.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{combined_heuristics}
+    \caption{Ground heuristic directives against lazy template facts on BSP. The three ground variants coincide by construction, since they unroll the same directive over the same value domain and differ only in the guard that fires it; the four lazy ones and the heuristic-free baseline are indistinguishable from one another at this scale, at two facts and none respectively. Each curve ends at the largest size its variant solves (Table~\ref{tab:overview-bsp}), so \texttt{ga} stops at $n=60$ although the count itself keeps growing.}
+    \label{fig:combined-heuristics}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{rrrr}
+\toprule
+\textbf{$n$} & \textbf{Ground directives} & \textbf{Template facts} & \textbf{Ratio}\\
+\midrule
+10  & $1{,}120$       & 2 & $560\times$\\
+50  & $127{,}600$     & 2 & $63{,}800\times$\\
+100 & $1{,}010{,}200$ & 2 & $505{,}100\times$\\
+110 & $1{,}343{,}320$ & 2 & $671{,}660\times$\\
+\bottomrule
+\end{tabular}
+\caption{Growth of the ground heuristic component (\texttt{gc}, \texttt{ga}, \texttt{ga\_weak}) against the lazily evaluated one (\texttt{la}, \texttt{lc}). The two columns count different objects, ground \texttt{\#heuristic} directives against DSL template facts, so the ratio measures how much representation the lazy form never has to build; it is not a speedup.}
+\label{tab:heur-growth}
+\end{table}
+
+Crucially, this reduction specifically eliminates the quadratic unrolling over the dynamic aggregate domain ($n^2$); ground candidate targets ($n$) continue to be registered at initialization (Section~\ref{sec:runtime}), with candidate evaluation deferred to search.
+
+\section{BSP: Runtime Behaviour}
+\label{sec:bsp-runtime}
+
+For all variants sharing the base encoding without grounded heuristic directives (\texttt{gc\_noheur}, \texttt{la}, and \texttt{lc}), grounding dominates overall execution time. As shown in Figure~\ref{fig:bsp-grounding}, their grounding curves remain close across the benchmark range, as none of them materializes heuristic rules during grounding.
+
+The advantage of dynamic evaluation emerges in search performance (Figure~\ref{fig:bsp-solving}): while \texttt{gc\_noheur} and \texttt{lc} require $44.8$\,s and $49.1$\,s of solving at $n=120$, \texttt{la} completes the search in just $0.04$\,s and remains near zero across all instance sizes.
+
+Although \texttt{la} achieves the lowest total runtime among the three variants (Figure~\ref{fig:bsp-total}), the overall improvement is approximately $25\%$. Dynamic evaluation under the Alpha-like reading therefore renders search practically negligible, but overall scaling on standard BSP remains governed by the grounding of the base program, a limitation examined further below.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.9\textwidth]{hpc/\ThesisGraphQuality/bsp/native_grounding.png}
+    \caption{Grounding time on BSP for the C++ backend. One run per point; a curve ends where its variant stops solving within the limits.}
+    \label{fig:bsp-grounding}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.9\textwidth]{hpc/\ThesisGraphQuality/bsp/native_solving.png}
+    \caption{Solving time on BSP for the C++ backend, on the same runs as Figure~\ref{fig:bsp-grounding}.}
+    \label{fig:bsp-solving}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.9\textwidth]{hpc/\ThesisGraphQuality/bsp/native_clingo_total.png}
+    \caption{BSP total time, grounding plus solving, on the C++ backend.}
+    \label{fig:bsp-total}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lrrrrr}
+\toprule
+\textbf{Variant} & \textbf{Total (s)} & \textbf{Grounding (s)} & \textbf{Solving (s)} & \textbf{Choices} & \textbf{Conflicts}\\
+\midrule
+\texttt{gc\_noheur} & 206.0 & 161.3 & 44.8 & $78{,}565$ & $49{,}993$\\
+\texttt{gc}        & 472.6 & 176.0 & 296.6 & $231{,}260$ & $160{,}115$\\
+\texttt{ga}        & \emph{T} & 161.6 & $438.4$ & $783{,}034$ & $571{,}602$\\
+\texttt{ga\_weak}   & 229.9 & 163.0 & 66.9 & $121{,}159$ & $80{,}847$\\
+\texttt{la}        & \textbf{154.2} & \textbf{154.2} & \textbf{0.04} & \textbf{120} & \textbf{0}\\
+\texttt{lc}        & 215.5 & 166.3 & 49.1 & $78{,}565$ & $49{,}993$\\
+\midrule[\lightrulewidth]
+\texttt{gc\_noheur\_co} & 0.016 & 0.016 & $<0.01$ & 37 & 0\\
+\texttt{gc\_co}     & 6.98 & 6.83 & 0.15 & 65 & 4\\
+\texttt{ga\_co}     & 4.16 & 4.08 & 0.08 & 74 & 3\\
+\texttt{ga\_weak\_co} & 3.70 & 3.63 & 0.07 & 74 & 1\\
+\texttt{la\_co}     & 0.006 & 0.006 & $<0.01$ & 117 & 0\\
+\texttt{lc\_co}     & 0.007 & 0.007 & $<0.01$ & 37 & 0\\
+\bottomrule
+\end{tabular}
+\caption{Execution time and solver statistics on BSP at $n=120$. For \texttt{ga}, solving time and search counters are recorded at timeout. The two clingo-semantics variants are analyzed in Section~\ref{sec:clingo-semantics}; the \texttt{\_co} block, which shares the heuristics of the block above and differs only in the formulation of the balance constraint, is analyzed in Section~\ref{sec:constr-form}.}
+\label{tab:bsp-n120}
+\end{table}
+
+The compact block also provides a direct \texttt{la\_co}--\texttt{ga\_co} comparison at $n=120$: grounding falls from $4.08$\,s to $0.006$\,s, about a $680\times$ reduction, while solving takes $0.08$\,s and less than $0.01$\,s, respectively. This demonstrates the grounding saving once the large base encoding is removed; it does not demonstrate identical search, and \texttt{ga\_co} remains subject to weight saturation.
+
+The search statistics in Table~\ref{tab:bsp-n120} and Figure~\ref{fig:bsp-search} highlight three key observations:
+\begin{enumerate}
+    \item In \texttt{la}, default negation and dynamic aggregate evaluation let clingo use the heuristic from the first decision, taking exactly 120 choices with zero conflicts at $n=120$. Figure~\ref{fig:bsp-search} shows that this is not a property of one size: \texttt{la} requires exactly $n$ decisions with zero conflicts at every benchmarked $n$. Dynamic aggregate evaluation gives the propagator usable guidance from the first decision on an empty assignment, and every choice it proposes lies on the solution path.
+    \item \texttt{ga} and \texttt{la} have identical choice and conflict counts up to $n=50$. At $n=50$, both take $50$ choices with zero conflicts, and solving time rounds to zero at the recorded precision; their grounding times are $3.843$\,s and $3.574$\,s, respectively. This provides a comparison before the observed deterioration, while showing how the large base encoding masks the heuristic grounding saving. \texttt{ga} then degrades at $n=60$ and times out from $n=70$ onward. The cause is clasp's 16-bit weight field, as explained in Section~\ref{sec:weight-problem}. Section~\ref{sec:ga-weak} analyzes the two ground simulations in detail.
+    \item The frontier itself, however, is not moved by any of this. \texttt{gc\_noheur}, \texttt{lc} and \texttt{la} stop within one size of each other, because around $n = 160$ grounding the base program, already $52.8$ million rules at $n=120$, leaves little or no time for search. On BSP the claim is therefore about cost and not about reach. Section~\ref{sec:pup} exhibits the family where it is about reach; Section~\ref{sec:constr-form} what happens when the base program is made compact as well; and Section~\ref{sec:co-family} what becomes of the weight-field limit just described, which turns out to bind the ranking rather than the encoding.
+\end{enumerate}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.75\textwidth]{hpc/\ThesisGraphQuality/bsp/native_choices.png}\\[6pt]
+    \includegraphics[width=0.75\textwidth]{hpc/\ThesisGraphQuality/bsp/native_conflicts.png}
+    \caption{BSP search statistics on the C++ backend: solver choices (top) and conflicts (bottom) across sizes.}
+    \label{fig:bsp-search}
+\end{figure}
+
+\section{BSP: Rules, Variables, and Memory}
+\label{sec:bsp-memory}
+
+The reduction of the heuristic footprint is also evident in the size of the propositional formula generated for the solver. As shown in Table~\ref{tab:n100-vars}, at $n=100$ the two lazy variants replace the $1{,}010{,}200$ ground directives of \texttt{gc} with the two template facts of the DSL, and their variable count ($20{,}300$) coincides exactly with the heuristic-free baseline: the heuristic leaves no trace in the propositional formula. The ground variants pay this cost in different forms. In \texttt{gc} the directives dominate the formula itself, which grows to more than one million variables, fifty times the baseline; in \texttt{ga} the variable count stays close to the baseline, but the same million directives still have to be grounded, and beyond $n=50$ this effort does not translate into usable guidance. Only \texttt{la\_co} falls below the baseline, with $101$ variables, because it also reformulates the balance constraint (Section~\ref{sec:constr-form}).
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lrr}
+\toprule
+\textbf{Variant} & \textbf{Heuristic entries} & \textbf{Solver Variables}\\
+\midrule
+\texttt{gc}        & $1{,}010{,}200$ & $1{,}030{,}606$\\
+\texttt{ga}        & $1{,}010{,}200$ & $20{,}402$\\
+\texttt{ga\_weak}   & $1{,}010{,}200$ & $20{,}406$\\
+\texttt{lc}        & $2$             & $20{,}300$\\
+\texttt{la}        & $2$             & $20{,}300$\\
+\texttt{gc\_noheur} & $0$             & $20{,}300$\\
+\texttt{la\_co}     & $2$             & $101$\\
+\bottomrule
+\end{tabular}
+\caption{Heuristic grounding footprint and propositional solver variables at $n=100$, C++ backend. The first column counts the heuristic entries gringo materializes: ground \texttt{\#heuristic} directives for \texttt{gc}, \texttt{ga} and \texttt{ga\_weak}, the two DSL template facts for the lazy variants, none for \texttt{gc\_noheur}.}
+\label{tab:n100-vars}
+\end{table}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{hpc/\ThesisGraphQuality/bsp/native_mem.png}
+    \caption{BSP: peak resident set size on the C++ backend across instance sizes.}
+    \label{fig:bsp-memory}
+\end{figure}
+
+Figure~\ref{fig:bsp-memory} shows that on large instances, memory usage is dominated by the base problem encoding; thus, while lazy heuristics eliminate the memory overhead of heuristic directives, scaling on BSP remains bounded by the ground footprint of the base program, a limitation addressed by constraint reformulation in Section~\ref{sec:constr-form}.
+
+\section{PUP: the Grounding Bottleneck at Scale}
+\label{sec:pup}
+
+Unlike BSP, which uses only \texttt{\#sum}, PUP combines dynamic \texttt{\#count} and \texttt{\#max} aggregates, the latter tracking the remaining capacity across adjacent partner units.
+
+In standard BSP, grounding dominates baseline execution time, and the base program owns the frontier for every variant that shares it. In PUP the dynamic Alpha-like semantics reduces solving effort to a few hundred decisions at every instance size, so more than $95\%$ of the total execution time moves to grounding and the cost becomes one of memory. At $N=200$, the recorded grounding and solving times are $430.126$\,s and $8.43$\,s for \texttt{ga}, versus $218.514$\,s and $5.47$\,s for \texttt{la}: grounding accounts for $98.1\%$ and $97.6\%$ of total clingo time, respectively. The representation cost dominates these measurements, although the two runs do not preserve an identical within-level ranking.
+
+Figure~\ref{fig:pup-total} and Table~\ref{tab:pup-frontier} summarize the overall performance across all five variants under a $600$\,s timeout and a $30$\,GB memory limit. The family plots connect successful measurements; the \texttt{lc} segment from $N=60$ to $N=100$ spans the timeout at $N=80$.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{hpc/\ThesisGraphQuality/pup/native_clingo_total.png}
+    \caption{Total clingo runtime on PUP across instance sizes for the C++ backend.}
+    \label{fig:pup-total}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{lrrrrr}
+\toprule
+\textbf{Variant} & \textbf{max $N$ solved} & \textbf{Total (s)} & \textbf{Grounding (s)} & \textbf{Peak RSS} & \textbf{First failure}\\
+\midrule
+\texttt{gc\_noheur} & 80  & 124.3  & 10.7  & 0.7 GB & T@100\\
+\texttt{gc}        & 60  & 95.5   & 17.6  & 1.3 GB & T@80\\
+\texttt{ga}        & \textbf{200} & 438.6  & 430.1 & 24.4 GB & \textbf{---}\\
+\texttt{la}        & \textbf{200} & \textbf{224.0}  & \textbf{218.5} & \textbf{12.7 GB} & \textbf{---}\\
+\texttt{lc}        & 100 & 237.4  & 27.1  & 2.1 GB & T@80 (non-mon.)\\
+\bottomrule
+\end{tabular}
+\caption{PUP frontier on the C++ backend ($600$\,s / $30$\,GB budget): largest solved \texttt{double-$N$} instance and corresponding resource metrics. \texttt{double-200} is the largest instance of the reference set.}
+\label{tab:pup-frontier}
+\end{table}
+
+The RSS values in Table~\ref{tab:pup-frontier} refer to different instance sizes: the baseline's $0.7$\,GB is measured at $N=80$, whereas \texttt{la}'s $12.7$\,GB is measured at $N=200$. At the common solved size $N=80$, the measured peaks are $691$\,MB for the baseline and $1{,}175$\,MB for \texttt{la} (about $0.67$ and $1.15$\,GB). The native \texttt{la} encoding adds auxiliary rules for heuristic conditions that are absent from the baseline: at $N=80$, the recorded rule counts are $13{,}635{,}973$ versus $12{,}648{,}338$, and solver-variable counts are $1{,}009{,}106$ versus $93{,}048$. This establishes an additional ground representation cost, alongside the propagator's runtime state. Whole-process RSS does not quantify their separate contributions to peak memory. At $N=200$, the baseline reaches $9{,}736$\,MB before timing out, so this is not a comparison of two completed runs.
+
+\paragraph{The unguided baseline.}
+Without dynamic guidance the solver relies entirely on VSIDS, and combinatorial choices escalate rapidly: \texttt{gc\_noheur} takes $546{,}549$ choices at $N=80$ and times out at $N=100$, where it reaches $3.38$\,million. The two clingo-semantics variants \texttt{gc} and \texttt{lc} fail in the same region; Section~\ref{sec:clingo-semantics} analyzes them together with their BSP and HRP counterparts.
+
+\paragraph{Grounding and memory savings (\texttt{la} vs \texttt{ga}).}
+Both Alpha-like semantics variants (\texttt{ga} and \texttt{la}) solve the entire benchmark horizon up to $N=200$, maintaining near-perfect search guidance ($235$ choices for \texttt{ga} vs $162$ for \texttt{la} at $N=120$). With respect to \texttt{la}, \texttt{ga} has dropped the negative guards and reconstructed the \texttt{\#max} capacity terms through unrolled bounds (Section~\ref{sec:ga-simulation}), and its zone directives, whose flattened weights start at $100{,}000$, all saturate clasp's $16$-bit field (Section~\ref{sec:weight-problem}). That last effect does not invert the two priority levels, since the largest sensor weight on these instances is $26{,}220$ and stays under the ceiling, so zones are still decided before sensors; what it costs \texttt{ga} is the ranking \emph{within} the zone level, which \texttt{la} keeps because it ranks its targets internally. This saturation affects every tested PUP size because the zone weights start above the ceiling; selecting only smaller existing instances cannot provide an unsaturated comparison. A comparison with the full intended ranking preserved requires a separately validated encoding or solver change and new measurements. Because solving takes only a few seconds (Figure~\ref{fig:pup-solving}), the overall performance is nonetheless differentiated almost exclusively by the grounding footprint.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.85\textwidth]{hpc/\ThesisGraphQuality/pup/native_solving.png}
+    \caption{Solving time on PUP for the C++ backend.}
+    \label{fig:pup-solving}
+\end{figure}
+
+As shown in Figures~\ref{fig:pup-grounding} and~\ref{fig:pup-mem}, \texttt{ga} must unroll all discrete bounds of the dynamic aggregates into the ground program. At $N=200$ this costs $430.1$\,s of grounding and $24.4$\,GB of memory, against a $30$\,GB limit. Lazy evaluation in \texttt{la} leaves the aggregates to the in-memory C++ propagator and grounds only the base problem specification, reducing grounding to $218.5$\,s and peak memory to $12.7$\,GB. The saving holds across the whole range: the ratio between the two variants is largest on the small instances and settles just below a factor of two at $N=200$, in both time and memory.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.85\textwidth]{hpc/\ThesisGraphQuality/pup/native_grounding.png}
+    \caption{Grounding time on PUP for the C++ backend across instance sizes. Note that the vertical scale reaches $430$\,s against the $210$\,s of Figure~\ref{fig:pup-solving}, on the same runs.}
+    \label{fig:pup-grounding}
+\end{figure}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.85\textwidth]{hpc/\ThesisGraphQuality/pup/native_mem.png}
+    \caption{Peak memory usage on PUP for the C++ backend, illustrating the $2\times$ memory reduction of \texttt{la} over \texttt{ga}.}
+    \label{fig:pup-mem}
+\end{figure}
+
+
+\FloatBarrier
+\section{HRP: Guidance Without Dynamic Aggregates}
+\label{sec:hrp}
+
+The HRP comparison includes a semantic limitation: \texttt{ga} drops capacity guards that remain relevant to lazy heuristic applicability (Section~\ref{sec:ga-simulation}). Differences between \texttt{ga} and \texttt{la} therefore cannot be attributed solely to ground versus lazy evaluation of an equivalent heuristic.
+
+HRP evaluates heuristic semantics on rules with nested default negations but without dynamic aggregates. It therefore does not test the aggregate-value expansion studied in Section~\ref{sec:footprint}. Lazy representation can still avoid many ground directive instances arising from target tuples and body substitutions even without aggregates; the absence of aggregates alone does not establish comparable representation sizes. Because HRP instances are relatively small, nearly all variants solve every instance in under a second on the C++ backend, so the family measures guidance quality (Figure~\ref{fig:hrp-choices}) and per-decision overhead (Figure~\ref{fig:backend-semantics}) rather than reach.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\textwidth]{hpc/\ThesisGraphQuality/hrp/native_choices.png}
+    \caption{HRP: solver choices on the C++ backend. The only diverging curve is \texttt{lc}, analyzed in Section~\ref{sec:clingo-semantics}.}
+    \label{fig:hrp-choices}
+\end{figure}
+
+Under the Alpha-like reading, \texttt{la} and \texttt{ga} land within a few choices of each other at every size ($86$ vs $88$ at $N=14$, $122$ vs $116$ at $N=20$, with zero conflicts throughout, Figure~\ref{fig:hrp-choices}). These counts are consistent with the intended ranking policy, but do not establish semantic equivalence. On this family \texttt{ga} is not a reference but an approximation, since its ground form drops the capacity guards \texttt{not fullCabinet(C)} and \texttt{not assignedThing(T)} rather than reinterpreting them (Section~\ref{sec:ga-simulation}); \texttt{la} evaluates those guards on the trail. Section~\ref{sec:alpha} compares these results against Alpha itself.
+
+HRP is also the family on which the Prolog backend is most expensive per decision, because the multi-room placement rules join multiple domain predicates and the engine must enumerate over a thousand candidate pairs at every call (Figure~\ref{fig:backend-semantics}). That cost belongs to the cost model and is quantified in Section~\ref{sec:per-decision-cost}.
+
+\FloatBarrier
+\section{C++ versus Prolog: Backend Comparison}
+\label{sec:backend-summary}
+
+We now compare both implementations directly. Three quantities need to be distinguished: total runtime, which includes grounding; solving time, where the heuristic evaluator runs; and the search decisions taken by each backend. Table~\ref{tab:backend-comparison} reports all three for \texttt{la}, together with peak process memory, on representative instances.
+
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llrrrr}
+\toprule
+\textbf{Instance} & \textbf{Backend} & \textbf{Total (s)} & \textbf{Solving (s)} & \textbf{RSS (GB)} & \textbf{Choices}\\
+\midrule
+BSP $n=120$ & C++ & 154.21 & 0.04 & 6.58 & 120\\
+            & Prolog & 163.06 & 0.10 & 6.58 & 120\\
+\addlinespace
+PUP $N=200$ & C++ & 223.98 & 5.47 & 12.65 & 272\\
+            & Prolog & 235.07 & 8.18 & 12.55 & 249\\
+\addlinespace
+HRP $N=20$ & C++ & 0.41 & 0.01 & 0.049 & 122\\
+            & Prolog & 8.08 & 7.64 & 0.051 & 106\\
+\bottomrule
+\end{tabular}
+\caption{Direct backend comparison for \texttt{la}. Times are clingo's internal measurements; RSS is the external process measure. Each row is one run.}
+\label{tab:backend-comparison}
+\end{table}
+
+Figure~\ref{fig:backend-la} extends the comparison across sizes. On BSP, both backends take exactly $n$ choices with zero conflicts on the standard encoding, and search remains negligible next to grounding. On PUP, Prolog increases solving time from $5.47$ to $8.18$\,s at $N=200$, while total runtime rises only from $223.98$ to $235.07$\,s. Most of both runs is spent grounding, so the difference between evaluators is much smaller in the total-time panel than in the solving-time panel. Their peak memory is also similar at this size: both retain the reduction relative to the ground \texttt{ga} variant, which uses $24.4$\,GB.
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth]{hpc/backend_la_comparison.pdf}
+\caption{The \texttt{la} variant on C++ and Prolog across all three families: total clingo time (left) and solving time (right). Each panel has its own vertical scale; the solving panels use a logarithmic scale to keep both backends visible. Only successful runs are plotted, and curves end at the largest solved instance.}
+\label{fig:backend-la}
+\end{figure}
+
+HRP shows the opposite balance. Its ground program is small, so repeated Prolog evaluation is visible in total runtime: $8.08$\,s against $0.41$\,s on \texttt{house-20}. Both backends find a solution without conflicts, but the Prolog engine spends $7.64$\,s in search. This makes HRP the clearest example of the cost of relational evaluation even when the heuristic provides effective guidance. Section~\ref{sec:per-decision-cost} breaks that cost down into query evaluation, candidate handling and trail maintenance.
+
+The comparison includes differences in both representation and search. On PUP and HRP, the native encoding uses auxiliary predicates for conditions that Prolog evaluates directly. These predicates express joins and relational conditions outside the native template's supported fragment (Section~\ref{sec:dsl-limits}); Prolog can express those conditions directly as goals. For example, \texttt{house-20} has $64{,}634$ solver variables in C++ and $53{,}964$ in Prolog. Equal-rank candidates may also be selected in a different order: on \texttt{double-200}, C++ takes $272$ choices and $26$ conflicts, while Prolog takes $249$ choices and $54$ conflicts. The runtimes therefore compare the complete implementations, including these differences.
+
+\paragraph{When evaluation cost changes the solved set.}
+The campaign overviews (Tables~\ref{tab:overview-bsp}--\ref{tab:overview-hrp}) show four configurations with different solved sets. Prolog solves one fewer instance for \texttt{la} on BSP ($15$ against $16$), two fewer for \texttt{lc} on PUP ($2$ against $4$), and two fewer for \texttt{lc} on HRP ($6$ against $8$). The BSP difference lies close to the time limit and needs repeated measurements to establish its stability. On PUP and HRP, \texttt{lc} combines ineffective or misleading guidance with repeated Prolog queries. Conversely, \texttt{la\_aux} on BSP solves two more instances with Prolog ($8$ against $6$); Section~\ref{sec:aux-form} discusses this exploratory encoding separately.
+
+Figure~\ref{fig:backend-semantics} extends the solving comparison to both lazy semantics and to the ground control \texttt{gc}. The control uses clasp's native directives in either executable, so it does not invoke the lazy query engine. The logarithmic scale keeps \texttt{la} visible alongside the much more expensive \texttt{lc} runs. The overview tables report the failed runs omitted from the curves.
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth]{hpc/backend_semantics_comparison.pdf}
+\caption{Solving time on both backends for \texttt{la}, \texttt{lc} and the ground control \texttt{gc}. Colour identifies the variant; solid circles denote C++ and dashed squares Prolog. Only successful runs are plotted. The dotted line marks 600\,s for orientation, although the actual budget includes grounding as well. Values reported below $0.01$\,s are shown at a plotting floor.}
+\label{fig:backend-semantics}
+\end{figure}
+
+\FloatBarrier
+\section{The Price of Laziness: Per-Decision Cost}
+\label{sec:per-decision-cost}
+
+The lazy evaluation model represents a space--time trade-off: instead of a combinatorial cost in memory during the grounding phase, there is a cost in computation incurred during search, through state updates and decision callbacks. Now that all three families have been presented, that cost can be reported for all of them at once. There is also a remarkable difference between the two backends: the C++ one is orders of magnitude faster in its decisions.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{ll rr@{\hspace{9pt}} rr@{\hspace{9pt}} rrr}
+\toprule
+ & & \multicolumn{2}{c}{\textbf{Decide calls}} & \multicolumn{2}{c}{\textbf{Cost (ms/decide)}} & \multicolumn{3}{c}{\textbf{Prolog backend only}} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}\cmidrule(lr){7-9}
+\textbf{Family} & \textbf{Var.} & \textbf{C++} & \textbf{Prolog} & \textbf{C++} & \textbf{Prolog} & \textbf{cand./call} & \textbf{sync (s)} & \textbf{prop.\ share}\\
+\midrule
+BSP $n{=}120$ & \texttt{la} & 120        & 120        & $0.9\!\cdot\!10^{-4}$ & 0.45  & 121       & 1.0\,ms  & 0.03\% \\
+BSP $n{=}120$ & \texttt{lc} & $78{,}565$ & $78{,}565$ & $1.5\!\cdot\!10^{-4}$ & 0.07  & 0.0       & 0.29\,s  & 2.6\%  \\
+PUP $N{=}160$ & \texttt{la} & 217        & 197        & $4.4\!\cdot\!10^{-4}$ & 9.73  & 5.3       & 0.37\,s  & 1.9\%  \\
+PUP $N{=}200$ & \texttt{la} & 272        & 249        & $5.2\!\cdot\!10^{-4}$ & 13.09 & 5.2       & 0.63\,s  & 1.7\%  \\
+HRP $N{=}20$  & \texttt{la} & 122        & 106        & $1.5\!\cdot\!10^{-4}$ & 71.93 & $1{,}248$ & 3.7\,ms  & 94.5\% \\
+HRP $N{=}14$  & \texttt{lc} & $66{,}717$ & \emph{T}   & $0.9\!\cdot\!10^{-4}$ & ---   & ---       & ---      & ---    \\
+\bottomrule
+\end{tabular}
+\caption{Per-decision overhead on representative solved instances of all three families. The last three columns report Prolog measurements; propagator share is the sum of decision and synchronization time divided by total clingo time. The \texttt{lc} row on HRP has no Prolog data because that configuration exhausts the time limit.}
+\label{tab:per-decision}
+\end{table}
+
+The HRP figures motivate further Prolog optimization rather than establish an unavoidable language cost; possible optimizations are discussed as future work in Section~\ref{sec:future-work}.
+
+The overall overhead varies dramatically across the benchmark configurations, and Table~\ref{tab:per-decision} is ordered to make the four regimes visible:
+\begin{itemize}
+    \item When the heuristic has \textbf{perfect guidance (\texttt{la} on BSP)}, with only 120 decide calls taking $0.45$\,ms each in Prolog (and $10^{-4}$\,ms in C++), propagator overhead accounts for less than $0.05\%$ of the total runtime.
+    \item When the semantics gets in the way \textbf{(\texttt{lc} on BSP)}, each single query is very cheap ($0.07$\,ms) because it finds nothing to return, but the calls are made $78{,}565$ times instead of $120$: the propagator ends up costing $2.6\%$ of the total runtime, roughly eighty times what it costs in \texttt{la}, and none of that work helps the search.
+    \item When candidate generation becomes heavy \textbf{(\texttt{la} on HRP)}, producing over $1{,}200$ candidates per decision, Prolog evaluation time rises to $71.9$\,ms per call; as a result, the propagator accounts for $94\%$ of the total runtime ($7.6$\,s out of $8.1$\,s, against $0.41$\,s of total clingo runtime on the compiled backend), even though search needs only about 100 decisions.
+    \item With frequent decisions and costly evaluation \textbf{(\texttt{lc} on HRP)}, the accumulated query cost reaches the time limit: a run that the native backend clears with $66{,}717$ choices in $1.80$\,s exhausts the $600$\,s budget on the Prolog one. This is one of the three configurations where Prolog solves fewer instances than C++ (Section~\ref{sec:backend-summary}).
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.75\textwidth]{hpc/\ThesisGraphQuality/bsp/prolog_decide_calls.png}\\[6pt]
+    \includegraphics[width=0.75\textwidth]{hpc/\ThesisGraphQuality/bsp/prolog_ms_per_decide.png}
+    \caption{BSP, Prolog backend: decide calls (top) and per-decision query cost (bottom). The \texttt{lc} curve pairs tens of thousands of calls with a low unit cost; \texttt{la} the opposite.}
+    \label{fig:bsp-instrumentation}
+\end{figure}
+
+Figure~\ref{fig:bsp-instrumentation} separates the two components that determine the Prolog backend's runtime: the number of decision calls and the evaluation cost per call. The lower plot isolates the inference time spent inside the Prolog query itself, which constitutes the vast majority of the per-decision cost (detailed in Table~\ref{tab:per-decision}). At $n=120$, for instance, the Prolog query accounts for $0.37$\,ms out of the total $0.45$\,ms per decision in \texttt{la}, and $0.043$\,ms out of $0.067$\,ms in \texttt{lc}, with the remainder spent on candidate matching and literal lookups on the C++ side. 
+
+\begin{itemize}[itemsep=2pt]
+    \item \textbf{Under Alpha semantics (\texttt{la}):} The query actively identifies all eligible candidates on the partial trail, performing term unification and dynamic weight computation. Although this makes each individual decision more expensive ($0.37$\,ms), the guidance is accurate, keeping the total number of decision calls to a minimum.
+    \item \textbf{Under clingo semantics (\texttt{lc}):} Negative body literals fail immediately on partial assignments, so the query aborts after finding zero candidates. While this allows each call to terminate roughly eight times faster ($0.043$\,ms), it provides no guidance whatsoever to the solver, triggering a combinatorial explosion in the number of decision calls (upper plot).
+\end{itemize}
+
+\paragraph{Where the Prolog cost actually sits.}
+The profiling data above reflects an architectural redesign of the Prolog backend. In our initial implementation, state synchronization between clingo and Prolog was a severe bottleneck. Every change on the solver trail was mirrored into Prolog's dynamic database by formatting the assignment as a text string and parsing it with \texttt{PL\_chars\_to\_term}. This serialization overhead dominated execution: on the PUP benchmark at $N=200$ (\texttt{double-200}), trail synchronization consumed $17.5$\,s, compared to just $1.75$\,s of actual query evaluation.
+
+To eliminate this bottleneck, the current design avoids mirroring the trail into Prolog altogether (Section~\ref{sec:decision-prolog}). Instead, the solver exposes its assignment directly to Prolog through non-deterministic \emph{foreign predicates} (\texttt{true\_atom/1} and \texttt{false\_atom/1}). Recording a trail assignment is therefore reduced to a native C++ hash-map update, with zero Prolog overhead.
+
+The impact of this redesign is shown in Figure~\ref{fig:pup-state-sync} and Table~\ref{tab:per-decision}. On \texttt{double-200}, synchronization time drops from $17.5$\,s to $0.63$\,s, a $27\times$ speedup that brings it on par with the native C++ backend ($0.68$\,s). As a result, the primary computational cost shifts from state synchronization to actual heuristic inference ($3.25$\,s of query time versus $0.63$\,s of synchronization).
+
+However, accessing the trail via foreign predicates introduces a new trade-off that depends on argument binding:
+\begin{itemize}[itemsep=2pt]
+    \item \textbf{Ground arguments (lookup):} When arguments are known constants (as in the membership tests of \texttt{alpha\_not/1} and \texttt{target\_available/1}), the predicate performs an immediate $O(1)$ hash-map lookup on the C++ side.
+    \item \textbf{Non-ground arguments (generation):} When an argument contains unbound variables, the predicate must act as a generator. In the current implementation, it does so by copying all matching atoms into a temporary vector before iterating over them.
+\end{itemize}
+Because of this vector copy, heuristic rules that perform heavy relational joins and candidate enumeration incur an overhead that the previous dynamic-database design avoided, since Prolog could index clauses directly in its internal database without intermediate copying.
+
+The HRP benchmark clearly illustrates this drawback. Its placement rules join multiple domain predicates, producing $1{,}248$ candidate bindings per decision. Under the new foreign-predicate design, the per-decision evaluation cost rises from $9.19$\,ms to $71.9$\,ms. This slowdown turns \texttt{house-20} from a $1.5$\,s run into an $8.1$\,s one, and pushes \texttt{lc} on \texttt{house-14} past the time limit.
+
+The transition to foreign predicates reduces synchronization time on PUP. Separately, on BSP, the \texttt{la\_aux} variant of Section~\ref{sec:aux-form} solves five additional instances relative to the earlier Prolog implementation, extending its last solved size from $n=30$ to $n=80$. However, it introduces a performance penalty on encodings that require heavy candidate enumeration. Section~\ref{sec:future-work} outlines how direct indexed iteration without vector copying can resolve this remaining limitation.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{hpc/\ThesisGraphQuality/pup/prolog_state_sync.png}
+    \caption{Cumulative state synchronization time for the Prolog backend on PUP, with \texttt{true\_atom/1} and \texttt{false\_atom/1} as foreign predicates. For \texttt{la} it grows smoothly to $0.63$\,s at $N=200$, below the $3.25$\,s the same run spends inside the Prolog query; the \texttt{lc} curve, which pays one update per literal on an unguided search, reaches $6$\,s already at $N=40$ and stops there.}
+    \label{fig:pup-state-sync}
+\end{figure}
+
+The PUP comparison in Figure~\ref{fig:backend-semantics} shows that solving time for \texttt{la} on PUP stays under ten seconds across the whole horizon on both backends, with the Prolog engine holding a small and stable factor over the native one. Both backends deliver guidance of broadly similar quality here, keeping the search down to a few hundred choices on either engine.
+
+
+
+The total lazy overhead therefore factorizes as:
+\[
+\text{Total Overhead} = \text{Decide Calls} \times (\text{Query Cost} + \text{Amortized Synchronization Cost}),
+\]
+where Query Cost includes the decision callback and candidate handling, and synchronization is amortized over the decision calls. Figure~\ref{fig:backend-semantics} reports overall solving time, which also includes clasp's own search work.
+Effective guidance reduces the number of consultations: a richer condition costs more per decision, but a heuristic that guides well leaves few decisions to pay for.
+
+
+
+\FloatBarrier
+\section{An External Reference: Alpha}
+\label{sec:alpha}
+
+To evaluate how closely our propagator reproduces the lazy evaluation process and performance advantages, we compare our clingo variants against Alpha with and without its declarative heuristic engine (Qh mode), on all three benchmark families. BSP and PUP carry the dynamic aggregates the mechanism is designed for and are treated first; HRP, whose reference heuristic has none, is covered separately below because it answers a different question.
+
+On BSP, the guided Alpha configuration (\texttt{alpha\_qh}) solves all twenty instances in $4.2$\,s and $0.38$\,GB at $n=200$, requiring exactly $n$ decisions and zero backtracks. The \texttt{la} variant in clingo likewise takes $n$ choices with zero conflicts, although the counters alone do not establish identical decision sequences. The performance gap at larger sizes ($579.7$\,s for \texttt{la} at $n=160$ versus $2.3$\,s for \texttt{alpha\_qh}, both on the \texttt{runlim} clock) is dominated by base program grounding in gringo ($52.8$ million rules at $n=120$), whereas Alpha avoids materialising the full ground program before search by instantiating rules lazily along the search trail.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.78\textwidth]{hpc/\ThesisGraphQuality/alpha/bsp_time.png}\\[6pt]
+    \includegraphics[width=0.78\textwidth]{hpc/\ThesisGraphQuality/alpha/bsp_mem.png}
+    \caption{BSP benchmark dashboard: the four clingo variants and the heuristic-free baseline \texttt{gc\_noheur} compared against Alpha with (\texttt{alpha\_qh}) and without (\texttt{alpha\_noheur}) declarative heuristics. Top: total wall-clock time; bottom: peak RSS. Both are \texttt{runlim} external process measures.}
+    \label{fig:alpha-bsp}
+\end{figure}
+
+Lazy grounding alone is not sufficient without dynamic heuristic guidance: as Figure~\ref{fig:alpha-bsp} shows, \texttt{alpha\_noheur} solves nothing beyond $n=40$, eleven sizes short of clingo's ground baseline \texttt{gc\_noheur} ($n=150$). The two systems sit on opposite sides of one trade-off:
+\begin{itemize}
+    \item \textbf{clingo:} Because the program is fully grounded before search begins, exploring unpromising search branches is computationally very cheap: clasp only has to perform fast boolean propagation and VSIDS variable scoring over pre-existing clauses in compiled C++.
+    \item \textbf{Alpha:} Because rules are grounded on demand during search, exploring unpromising branches can require additional rule instantiation and nogood generation.
+\end{itemize}
+
+As shown in Figure~\ref{fig:alpha-internals}, \texttt{alpha\_noheur} suffers a severe search space explosion, peaking at over $67{,}000$ guesses and backtracks at $n=30$; it still solves $n=40$, where each guess costs more even though fewer are needed, and from $n=50$ it no longer finishes at all. With heuristic guidance, \texttt{alpha\_qh} never backtracks on these instances and grounds rules along a successful search path. On this benchmark, dynamic guidance and lazy grounding therefore complement each other.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.95\textwidth]{hpc/\ThesisGraphQuality/alpha/bsp_internals.png}
+    \vspace{0.2em}
+    \caption{BSP internal search counters for Alpha across instance sizes. Top row: with heuristics (\texttt{alpha\_qh}), guesses remain equal to $n$ with zero backtracks; without heuristics (\texttt{alpha\_noheur}), search explodes past $n=20$ and the curve stops at $n=40$, the last size it solves. Bottom row: cumulative Prolog query evaluation time for \texttt{alpha\_qh}, which reaches $2.3$\,s at $n=200$ and never costs more than $5.7$\,ms per consultation.}
+    \label{fig:alpha-internals}
+\end{figure}
+
+\paragraph{Partner Units Problem (PUP).}
+On PUP, clingo with lazy heuristics (\texttt{la}) closely approaches Alpha's performance, solving $N=200$ in $227.1$\,s and $12.65$\,GB compared to $50.9$\,s and $12.82$\,GB for \texttt{alpha\_qh}: a factor of $4.5$ in time, and a peak memory that is marginally \emph{below} the reference. The memory figures should not be read as a win, however, and the reason is stated in Section~\ref{sec:alpha-setup}: RSS includes the resident JVM and Prolog runtimes as well as solver data, and one run per configuration does not establish the significance of a ratio of $0.99$. The measured peaks are similar; no memory advantage is established at this size. In contrast, the static ground simulation \texttt{ga} required $444.8$\,s and $24.45$\,GB, nearly nine times the runtime and $1.9$ times the memory of \texttt{alpha\_qh}. Furthermore, \texttt{alpha\_noheur} solves no instances on PUP, reaffirming that dynamic heuristics are essential for Alpha on this PUP suite within the tested budget. Figure~\ref{fig:alpha-pup} places the three systems on the same time and memory axes.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.78\textwidth]{hpc/\ThesisGraphQuality/alpha/pup_time.png}\\[6pt]
+    \includegraphics[width=0.78\textwidth]{hpc/\ThesisGraphQuality/alpha/pup_mem.png}
+    \caption{PUP benchmark dashboard: external comparison between clingo variants and Alpha. Top: total wall-clock time; bottom: peak RSS. The baseline \texttt{alpha\_noheur} does not appear as it solves zero instances; the \texttt{lc} line connects successful runs across the timeout at $N=80$.}
+    \label{fig:alpha-pup}
+\end{figure}
+
+\paragraph{House Reconfiguration Problem (HRP).}
+HRP is the one family whose reference heuristic contains no dynamic aggregates, so it does not test savings from unrolling aggregate values; it does, however, settle the question left open in Section~\ref{sec:hrp}, namely what \texttt{la} should be compared against once \texttt{ga} is known to be an approximation. Alpha is run here in all three configurations, including \texttt{alpha\_dom}, which reads the same domain heuristic natively instead of through the Prolog bridge (Section~\ref{sec:alpha-setup}). Table~\ref{tab:alpha-hrp} reports the largest instance, and Figure~\ref{fig:alpha-hrp} the whole family.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{lrrrr}
+\toprule
+\textbf{Configuration} & \textbf{solved} & \textbf{Wall (s)} & \textbf{Peak RSS} & \textbf{guesses / backtracks}\\
+\midrule
+\texttt{alpha\_noheur} & 3/10  & \emph{T}   & ---      & --- \\
+\texttt{alpha\_qh}     & 10/10 & $15.33$    & $1.70$ GB & $2{,}368$ / $2{,}142$\\
+\texttt{alpha\_dom}    & 10/10 & $1.79$     & $0.42$ GB & $2{,}314$ / $0$\\
+\midrule
+clingo \texttt{la}     & 10/10 & $0.51$     & $50$ MB   & $122$ / $0$ \emph{(choices / conflicts)}\\
+\bottomrule
+\end{tabular}
+\caption{HRP at \texttt{house-20}, the largest instance. Alpha counters are \emph{guesses} and \emph{backtracks} over a lazily instantiated program and are not commensurable with clasp's choices and conflicts (Section~\ref{sec:alpha-setup}); they are reported to compare Alpha's three configurations with one another. \texttt{alpha\_noheur} solves only \texttt{house-2}, \texttt{house-6} and \texttt{house-8}, the last in $106.0$\,s with $26{,}086$ guesses; the failure at \texttt{house-4} shows that success is not monotone in instance size; this single-run campaign does not establish its cause.}
+\label{tab:alpha-hrp}
+\end{table}
+
+Three things follow. First, the heuristic matters here as much as on the other two families: without it Alpha solves three instances out of ten and needs $106$\,s for \texttt{house-8}, while both guided configurations clear the suite in seconds. Second, and unlike BSP and PUP, clingo is not the slower system on this family: \texttt{la} solves \texttt{house-20} in $0.51$\,s and $50$\,MB against $15.33$\,s and $1.70$\,GB for \texttt{alpha\_qh}, because the HRP ground program is small and the grounding bottleneck that dominates BSP simply does not arise. HRP is where ground-and-solve with lazy heuristics is on the favourable side of the trade-off of Section~\ref{sec:per-decision-cost}, which is the mirror image of the BSP result and worth stating for that reason.
+
+The two guided Alpha configurations also differ in their search behaviour: \texttt{alpha\_dom} reaches the solution with no backtracking at all, whereas \texttt{alpha\_qh} takes $2{,}142$ backtracks for essentially the same number of guesses, with $8.6$ times the wall time and $4.1$ times the memory use. The two read the same directives; they differ in the evaluation path, native in one case and through Prolog queries over the partial assignment in the other. This is a property of the reference implementation on an aggregate-free heuristic and this thesis does not diagnose it. Its bearing on Section~\ref{sec:hrp} is direct, though: on HRP, \texttt{la} finds a conflict-free solution and \texttt{alpha\_dom} a backtrack-free one, whereas \texttt{alpha\_qh} backtracks. These observations do not establish identical decision sequences or validate the translation against Alpha.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.78\textwidth]{hpc/\ThesisGraphQuality/alpha/hrp_time.png}\\[6pt]
+    \includegraphics[width=0.78\textwidth]{hpc/\ThesisGraphQuality/alpha/hrp_mem.png}
+    \caption{HRP benchmark dashboard: the clingo variants against Alpha in all three configurations, including \texttt{alpha\_dom}. Top: total wall-clock time, on a logarithmic scale to keep the sub-second clingo runs visible next to \texttt{alpha\_noheur}; bottom: peak RSS. Both are \texttt{runlim} external process measures, and Alpha's RSS includes the resident JVM. Only successful runs are plotted, so \texttt{lc} ends at $N=16$ and \texttt{alpha\_noheur} at $N=8$.}
+    \label{fig:alpha-hrp}
+\end{figure}
+
+\paragraph{Overall Frontier and Query Engines.}
+Table~\ref{tab:alpha-frontier} summarizes the maximal instance reach and resource consumption across systems. Regarding query engines, Alpha's Qh mode and the Prolog backend of this thesis both evaluate heuristics by querying an embedded Prolog engine over partial assignments. Consultation costs are of similar magnitude: at BSP $n=120$, Alpha issues $242$ queries at $2.40$\,ms each, against $120$ consultations at $0.45$\,ms for our Prolog backend. On this family the embedded-engine design is therefore competitive with the reference engine on consultation cost; Section~\ref{sec:per-decision-cost} shows that the comparison does not hold uniformly, since the cost per consultation depends on how many candidates the rule body enumerates.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{llrrr}
+\toprule
+\textbf{Family} & \textbf{System} & \textbf{max solved} & \textbf{Wall (s)} & \textbf{Peak RSS}\\
+\midrule
+BSP & \texttt{alpha\_noheur}            & 40  & 30.5  & 1.2 GB\\
+BSP & clingo \texttt{gc\_noheur}        & 150 & 571.5 & 15.5 GB\\
+BSP & clingo \texttt{la}               & 160 & 579.7 & 19.8 GB\\
+BSP & \texttt{alpha\_qh}               & 200 & 4.2   & 0.38 GB\\
+BSP & clingo \texttt{la\_co}            & 200 & 0.15  & $<0.1$ GB\\
+\midrule
+PUP & \texttt{alpha\_noheur}            & --- & ---   & ---\\
+PUP & clingo \texttt{gc\_noheur}        & 80  & 124.5 & 0.7 GB\\
+PUP & clingo \texttt{lc}               & 100 & 238.2 & 2.1 GB\\
+PUP & clingo \texttt{ga}               & 200 & 444.8 & 24.4 GB\\
+PUP & clingo \texttt{la}               & 200 & 227.1 & 12.7 GB\\
+PUP & \texttt{alpha\_qh}               & 200 & 50.9  & 12.8 GB\\
+\midrule
+HRP & \texttt{alpha\_noheur}            & 8   & 106.0 & 2.4 GB\\
+HRP & \texttt{alpha\_qh}               & 20  & 15.3  & 1.70 GB\\
+HRP & \texttt{alpha\_dom}              & 20  & 1.8   & 0.42 GB\\
+HRP & clingo \texttt{la}               & 20  & 0.51  & $<0.1$ GB\\
+\bottomrule
+\end{tabular}
+\caption{Largest instance solved within the 600\,s / 30\,GB budget, and its cost, ordered by reach within each family. On PUP, $200$ is the last published instance rather than a frontier for the three systems that reach it. Wall time and peak RSS are \texttt{runlim} external process measures; Alpha's RSS includes resident JVM memory, not just solver data. clingo rows represent the native C++ backend. A dash marks a configuration that solved no instances.}
+\label{tab:alpha-frontier}
+\end{table}
+
+\FloatBarrier
+\section{The clingo Reading of Partial Information: \texttt{gc} and \texttt{lc}}
+\label{sec:clingo-semantics}
+
+The two variants on the clingo side of the semantics axis do not help on any benchmark of this suite, and they fail in ways that are worth separating. This section collects them, because reporting the same negative result three times inside three different family sections obscures both the result and the families.
+
+The outcome should not be read as a defect of clingo's semantics. The heuristics of this suite were written for Alpha, whose reading of \texttt{not a} and of an aggregate over choice atoms is the one the encodings assume; \texttt{gc} and \texttt{lc} evaluate those same bodies under a semantics that requires the information to be settled before it may be read. What the campaign measures is therefore the cost of the mismatch, and the reason the semantics axis of Section~\ref{sec:experimental-design} has to exist as an axis: it is not a free parameter, and picking the wrong value for a given encoding costs everything the heuristic was supposed to buy. The three families exhibit the two possible outcomes of that mismatch.
+
+\subsection{BSP: inertness}
+
+On BSP, \texttt{lc} exhibits search statistics that are identical point-by-point to the heuristic-free baseline \texttt{gc\_noheur}, recording $78{,}565$ choices and $49{,}993$ conflicts at $n=120$ (Table~\ref{tab:bsp-n120} and Figure~\ref{fig:bsp-search}). Under clingo semantics, aggregate guards on \texttt{c/1} require all elements to be assigned before the sum can be evaluated, and an atom counts as \enquote{assigned false} when it is explicitly assigned false in the current partial assignment, by decision or propagation. During search these conditions are never met at a decision point: at $n=120$ the propagator is consulted on every decision and yields zero applicable candidates across the entire run.
+
+Because \texttt{la} and \texttt{lc} run on the same native C++ backend and on the same ground problem rules, apart from the semantics annotation, the comparison isolates the effect of the semantics selector for this encoding. In the implemented clingo-like mode, the aggregate binding waits until all its source atoms are assigned. By then, it cannot guide the choices over those same atoms; the negative guard also tests the target's complement.
+
+The ground variant \texttt{gc} also incurs the cost of materializing these inactive conditions: the $1{,}010{,}200$ directives at $n=100$ enter the propositional formula and multiply the variable count by fifty (Table~\ref{tab:n100-vars}). At $n=120$ this costs $296.6$\,s of solving against the baseline's $44.8$\,s, and the frontier drops from $n=150$ to $n=130$. A heuristic that never fires is not neutral if the solver has to carry its ground image.
+
+\subsection{PUP: the same inertness, with the same surcharge}
+
+PUP repeats the pattern on a different aggregate. \texttt{la} and \texttt{lc} produce the same ground problem rules ($216{,}193$ rules at $N=20$), differing exclusively in the semantics selector inside the propagator, so this is again a controlled comparison of the reading alone:
+\begin{itemize}
+    \item \texttt{la} evaluates dynamic aggregates over currently true atoms, solving $N=120$ in $48.2$\,s with only $162$ choices.
+    \item \texttt{lc} waits for complete assignments, generating zero active candidates during search. At $N=120$, it makes $49{,}261$ choices and times out.
+\end{itemize}
+The unguided \texttt{lc} runs also exhibit a non-monotonic failure pattern in Table~\ref{tab:pup-frontier} (timing out on \texttt{double-80} but solving \texttt{double-100}). This non-monotonic outcome shows that instance size alone does not determine search difficulty. With one run per instance, the campaign cannot distinguish instance-specific effects from run-to-run variability or establish the role of restarts.
+
+Here too the ground variant is the worse of the two, and for the same reason: \texttt{gc} fails at $N=80$ with $874{,}565$ choices, \emph{earlier} than the heuristic-free baseline, which solves that same size in $546{,}549$ choices and only fails at $N=100$. The inert ground directives add variables to the solver and can affect its branching behaviour. The higher choice count is consistent with this effect, although these runs do not isolate changes in VSIDS. On both BSP and PUP, therefore, the standard ground heuristic under the standard semantics is measurably worse than writing no heuristic at all.
+
+\subsection{HRP: misguidance}
+
+On HRP, some directives remain active, but their order no longer matches the intended priority policy. The HRP heuristic has no dynamic aggregates and is organized in five priority levels; under the clingo reading, the negation in the higher-level rules delays them, while the lower-level rules, whose bodies carry no such guard, fire on incomplete information. The heuristic therefore does \emph{not} go quiet: it actively steers, in the wrong order.
+
+The cost is substantial. \texttt{lc} requires $66{,}717$ choices at $N=14$ against $86$ for \texttt{la}, an increase of nearly eight hundred times; at $N=16$ it takes $14.2$ million choices, five orders of magnitude; from $N=18$ it no longer finishes (Figure~\ref{fig:hrp-choices}). Both backends show deteriorating search under \texttt{lc}, but Prolog reaches the time limit before exploring a comparable number of decisions on the larger instances.
+
+On the Prolog backend this is one of the configurations that the compiled backend solves and the interpreted one does not: misdirected search and relational query cost compound until \texttt{house-14}, which the native backend clears in $1.80$\,s, exhausts the whole $600$\,s budget. The Prolog frontier on this family is therefore two sizes short of the native one, $N=12$ against $N=16$, and Section~\ref{sec:per-decision-cost} locates the cost precisely.
+
+\subsection{What the three cases share}
+
+For the lazy clingo-like variant in this suite, the mode of failure reflects the shape of the heuristic body:
+\begin{itemize}[itemsep=2pt]
+    \item if every guard needs a complete assignment, the heuristic is \emph{inert} (BSP, PUP). Exact agreement with baseline search counters is observed on BSP, but not on PUP;
+    \item if some guards need a complete assignment and others do not, the surviving portion of the heuristic fires out of order and the heuristic becomes \emph{misleading}, which is far worse than inert (HRP);
+    \item on BSP and PUP, materializing ineffective directives adds grounding cost; this does not extend to HRP, where \texttt{gc} solves the entire suite and \texttt{lc} does not.
+\end{itemize}
+These observations distinguish the applicability of a heuristic from the cost of representing and evaluating it. An inactive lazy heuristic still incurs callback overhead, and inactivity alone does not guarantee the same search trajectory as a separately grounded baseline.
+
+\section{Two Ground Simulations of Alpha: \texttt{ga} versus \texttt{ga\_weak}}
+\label{sec:ga-weak}
+
+How closely can Alpha semantics be simulated within a ground-and-solve pipeline? Section~\ref{sec:ga-simulation} introduced two distinct transformations: \texttt{ga\_weak}, which removes negative atoms from rule bodies, and \texttt{ga}, which replaces aggregate equality checks with statically unrolled monotone bounds ($S \le \#\mathtt{sum}\{Y : c(Y)\}$).
+
+Neither transformation is a general-purpose rewriting, and the results below are to be read within the condition established in Section~\ref{sec:ga-simulation}: a sufficient condition for deleting a negative literal while preserving the Alpha reading is that the deleted atom is the target or its complement. BSP satisfies that condition, so the negation transformation is faithful on this family. Only \texttt{ga} also reconstructs the dynamic aggregate; \texttt{ga\_weak} is an ablation, and \texttt{ga} remains subject to weight saturation. HRP does not, which is why the corresponding HRP discussion (Section~\ref{sec:hrp}) treats \texttt{ga} as an approximation rather than as a reference.
+
+In BSP, both \texttt{ga} and \texttt{ga\_weak} produce exactly the same $\Theta(n^3)$ ground directives as \texttt{gc} ($1{,}120$ directives at $n=10$, $8{,}440$ at $n=20$, and $27{,}960$ at $n=30$). Dropping the \texttt{sum\_value(S)} domain in \texttt{ga\_weak} does not reduce the grounding size: with the equality binding in place, the grounder must still enumerate all subset sums.
+Along a search branch, the equality binding becomes available only after all atoms in the sum are assigned, whereas monotone bounds activate incrementally as the partial sum grows. Backtracking can undo either condition.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.75\textwidth]{hpc/\ThesisGraphQuality/bsp/expl_gaweak_solving.png}\\[6pt]
+    \includegraphics[width=0.75\textwidth]{hpc/\ThesisGraphQuality/bsp/expl_gaweak_choices.png}
+    \caption{Solving time (top) and solver choices (bottom) for BSP comparing the Alpha-like semantics simulations (\texttt{ga} and \texttt{ga\_weak}) against the baseline variants.}
+    \label{fig:gaweak}
+\end{figure}
+
+Beyond $n=50$, \texttt{ga} deteriorates rapidly as weights exceed the \texttt{int16} range and saturate at $32{,}767$: distinct partial sums collapse onto the same weight, and the ranking stops discriminating between candidate decisions (Figure~\ref{fig:gaweak}). Up to $n=50$ it matches \texttt{la} exactly, at $n$ choices and zero conflicts; at $n=60$ it already requires $1.67$\,million choices and $136.5$\,s of solving time, before timing out from $n=70$ on. The limit is not the cost of the unrolling: at $n=70$, the first size \texttt{ga} fails to solve, that unrolling is $0.6$\,s of grounding and $36$ megabytes over the lazy variant. It is the weight field, into which the reconstructed value of the aggregate has to fit.
+
+\texttt{ga\_weak} avoids the early search failure of \texttt{ga}, but times out from $n=150$, even though its weight expression is the same as \texttt{ga}'s: the equality binding is satisfied only once every element of the sum is assigned, so the heuristic almost never activates and weight saturation is not the explanation for its lack of guidance. At $n=120$ its measured search effort is higher and less regular than the heuristic-free baseline, taking about $50\%$ more choices and correspondingly longer to solve (Table~\ref{tab:bsp-n120}).
+
+Omitting the negative guards without unrolling the aggregate bounds therefore yields no usable guidance: it increases search effort and slightly reduces the solvable horizon. The comparison with \texttt{ga} identifies two separate limits on BSP: weight saturation disrupts the simulated ranking, while retaining aggregate equality prevents timely guidance even after the negative guards are removed.
+
+\section{Evaluating Pre-Materialized Auxiliary Predicates}
+\label{sec:aux-form}
+
+The \texttt{la\_aux} variant investigates whether the primary advantage of lazy evaluation stems simply from reducing the number of \texttt{\_\_heuristic} directives, or from keeping the evaluation of heuristic conditions entirely outside the ground program. In \texttt{la\_aux}, heuristic conditions and aggregate values are pre-materialized into auxiliary ASP predicates (\texttt{h\_b(X,S)} and \texttt{h\_c(X,S)}), which the lazy propagator then queries during search.
+
+Defining auxiliary rules forces the grounder to instantiate the full Cartesian product of elements and partial sums $(X, S)$. As a consequence, solver variables increase to $132{,}756$ at $n=50$, compared to just $5{,}150$ in direct \texttt{la}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.75\textwidth]{hpc/\ThesisGraphQuality/bsp/expl_laaux_solving.png}\\[6pt]
+    \includegraphics[width=0.75\textwidth]{hpc/\ThesisGraphQuality/bsp/expl_laaux_decide_calls.png}
+    \caption{Solving time on the C++ backend (top) and number of propagator decide calls on the Prolog backend (bottom) comparing \texttt{la\_aux} against direct \texttt{la} in BSP.}
+    \label{fig:laaux}
+\end{figure}
+
+The auxiliary materialization costs performance on both backends (Figure~\ref{fig:laaux}):
+\begin{itemize}
+    \item On C++, maintaining the auxiliary state dominates the cost. At $n=60$, state synchronization and candidate updates take $284.2$\,s of the $288.1$\,s spent solving, while decision callbacks take only $3.4$\,ms in total. The variant times out from $n=70$ onward; direct \texttt{la} keeps solving time negligible.
+    \item The auxiliary conditions yield no applicable candidates at decision points on either backend. Search therefore needs many more consultations than direct \texttt{la}: $573$ at $n=20$ and $8{,}452$ at $n=30$, instead of $n$. Prolog benefits most from the cheaper trail updates: synchronization previously consumed $99.2\%$ of the run at $n=30$, its last solved size. With foreign predicates, \texttt{la\_aux} reaches $n=80$, two sizes beyond the native frontier.
+\end{itemize}
+
+Reducing the number of heuristic directives is therefore not enough on its own: the benefit comes from keeping the evaluation of the heuristic conditions out of the ground program. Once those conditions are materialized as auxiliary rules, the combinatorial cost simply moves from the directives to the base encoding, and the lazy propagator must maintain the resulting auxiliary state during search.
+
+\section{Effect of the Constraint Formulation}
+\label{sec:constr-form}
+
+Every result reported for BSP so far shares one confound: the base program is enormous, and it is the same for all variants. The \texttt{\_co} family removes it. The transformation replaces the quadratic difference check over the two sums with a single constant-bound interval constraint (Section~\ref{sec:bsp}), and it is applied to all six variants of the matrix, so that each has a twin differing from it in the domain encoding alone. Two questions follow, and the family answers them separately: what the reformulation does to the frontier, and, once the base program costs nothing, whether the heuristics still make any difference.
+
+In the standard formulations (\texttt{gc}, \texttt{la}, and \texttt{lc}), this quadratic constraint dominates the grounding phase: at $n=120$ it produces about $52.8$\,million propositional rules and requires between two and three minutes of grounding. Direct lazy evaluation (\texttt{la}) removes the heuristic directives, but the ground program remains bound by the size of the domain specification.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.75\textwidth]{hpc/\ThesisGraphQuality/bsp/expl_laco_grounding.png}\\[6pt]
+    \includegraphics[width=0.75\textwidth]{hpc/\ThesisGraphQuality/bsp/expl_laco_rules.png}
+    \caption{Grounding time (top) and propositional rule count (bottom) for BSP on the C++ backend, comparing the compact constraint formulation (\texttt{la\_co}) against the baseline encodings (\texttt{gc}, \texttt{la}, and \texttt{lc}).}
+    \label{fig:laco}
+    \vspace{-1em}
+\end{figure}
+
+The reformulation changes formula size and grounding time by orders of magnitude (Figure~\ref{fig:laco}):
+\begin{itemize}
+    \item \texttt{gc}, \texttt{la}, and \texttt{lc} overlap near the top of both plots, sharing the same quadratic base encoding, whereas \texttt{la\_co} flattens along the horizontal axis. At $n=120$ the propositional formula drops from $52.8$\,million rules to $366$.
+    \item Grounding all but disappears. Total clingo runtime at $n=120$ falls from $154.2$\,s in \texttt{la} to $6$\,ms, while retaining a short conflict-free search ($117$ choices, compared with $120$ in the standard encoding). The same holds up to $n=200$, which is solved in $32$\,ms of clingo time; the corresponding \texttt{runlim} wall time of $0.15$\,s reported in Table~\ref{tab:alpha-frontier} additionally includes process startup, and the two figures are not in conflict.
+\end{itemize}
+
+The two bottlenecks are therefore independent. Once lazy heuristics remove the search cost, what remains in BSP is dominated by the materialization of the domain constraints, and pairing lazy heuristics with a compact encoding addresses both at once.
+
+\subsection{The full \texttt{\_co} family: do the heuristics still matter?}
+\label{sec:co-family}
+
+Applying the same reformulation to every variant answers a question the sections above cannot: with the base program reduced to a few hundred rules, does the choice of heuristic still change anything? Table~\ref{tab:co-family} reports the whole family at $n=200$, the largest benchmarked size, which every one of the six variants now solves.
+
+\begin{table}[H]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lrrrrrr}
+\toprule
+\textbf{Variant} & \textbf{Rules} & \textbf{Variables} & \textbf{Grounding (s)} & \textbf{Total (s)} & \textbf{Peak RSS} & \textbf{Choices}\\
+\midrule
+\texttt{gc\_noheur\_co} & $604$          & $201$          & $0.004$ & $0.004$ & \emph{n/a}    & \textbf{60}\\
+\texttt{gc\_co}         & $8{,}161{,}998$ & $8{,}120{,}796$ & $44.32$ & $45.35$ & $4{,}393$ MB & $100$\\
+\texttt{ga\_co}         & $8{,}101{,}503$ & $40{,}599$      & $29.99$ & $30.96$ & $1{,}176$ MB & $114$\\
+\texttt{ga\_weak\_co}   & $8{,}161{,}998$ & $80{,}796$      & $26.39$ & $27.03$ & $839$ MB   & $107$\\
+\texttt{la\_co}         & $606$          & $201$          & $0.02$  & $0.03$  & $5$ MB     & $197$\\
+\texttt{lc\_co}         & $606$          & $201$          & $<0.01$ & $0.01$  & \emph{n/a}    & \textbf{60}\\
+\bottomrule
+\end{tabular}
+\caption{The \texttt{\_co} family on BSP at $n=200$, C++ backend. RSS is marked \emph{n/a} when the resource sampler reports zero on a very short run. All six variants solve every size from $10$ to $200$, and none spends more than about a second in search at any of them. The standard and compact encodings share their heuristic definitions; Table~\ref{tab:bsp-n120} reports both formulations at $n=120$, whereas this table uses $n=200$.}
+\label{tab:co-family}
+\end{table}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.75\textwidth]{hpc/\ThesisGraphQuality/bsp/expl_co_grounding.png}\\[6pt]
+    \includegraphics[width=0.75\textwidth]{hpc/\ThesisGraphQuality/bsp/expl_co_choices.png}
+    \caption{The \texttt{\_co} family on BSP: grounding time (top) and solver choices (bottom). The ground and the lazy variants separate on grounding by three orders of magnitude.}
+    \label{fig:co-family}
+\end{figure}
+
+\paragraph{On search, the answer is no.} With the compact balance constraint, search becomes inexpensive on the tested BSP instances, and Figure~\ref{fig:co-family} shows large differences in grounding time but much smaller differences in choice counts. The heuristic-free \texttt{gc\_noheur\_co} solves $n=200$ in four milliseconds, taking $60$ choices with zero conflicts, because the interval constraint propagates: fixing part of the partition determines the rest without a decision. No variant improves on that. \texttt{la\_co}, which carries the guidance that on the standard encoding reduced search from $78{,}565$ choices to $120$, here takes $197$, more than three times the baseline, as its greedy decision order leaves fewer assignments to propagation. The ground variants land in between, at $100$ to $114$. All variants spend at most about a second in search across this suite. The measured differences therefore offer no practical advantage over the heuristic-free baseline on the compact encoding.
+
+This is worth stating plainly because it bounds the BSP results of Sections~\ref{sec:bsp-runtime} and~\ref{sec:clingo-semantics}. The dramatic search separations reported there, three orders of magnitude between \texttt{la} and the baseline, are separations on a formulation whose difficulty is an artifact of the quadratic constraint. They measure the guidance faithfully, but the thing being guided is a search that a better domain encoding does not have.
+
+\paragraph{On representation, the answer is yes, and it is now measured cleanly.} The same table makes the opposite point on the other axis. With the base program at $604$ rules, everything above that number \emph{is} the heuristic, and the spread is the widest in the thesis. At $n=200$, the two lazy variants ground $606$ rules in about twenty milliseconds. The very short runs yield low or zero sampled RSS values, which are insufficient to establish an exact memory bound. The three ground variants materialize between $8.10$ and $8.16$ million rules, spend $26$ to $44$ seconds doing so, and reach $0.8$ to $4.3$ GB. That is a factor of $13{,}500$ in formula size and of three orders of magnitude in grounding time. With the base formulation held constant, the comparison isolates the effect of the heuristic representation; previously, the base program contributed tens of millions of rules to every row alike. Section~\ref{sec:footprint} counted directives; this measures what they cost once nothing else is in the way.
+
+\paragraph{Two secondary findings.} First, \texttt{lc\_co} reproduces \texttt{gc\_noheur\_co} exactly, the same choice counts and zero conflicts at every size ($60$ choices at $n=200$), as \texttt{lc} reproduces \texttt{gc\_noheur} on the standard encoding: the inertness of the clingo reading is a property of the heuristic body, not of the domain encoding it sits in. What the \texttt{\_co} family adds is the price tag. Its ground twin \texttt{gc\_co} buys the identical guidance, none, for $44.3$\,s of grounding, $8.2$ million rules and $4.3$ GB, and ends up taking $100$ choices where the baseline takes $60$. The claim of Section~\ref{sec:clingo-semantics}, that an inert \emph{materialized} heuristic is worse than no heuristic, holds here in its sharpest form.
+
+Second, \texttt{ga\_co} solves the entire range, including the sizes at which \texttt{ga} times out. Its weights saturate clasp's $16$-bit field exactly as \texttt{ga}'s do, since the two encodings differ only in the balance constraint and the weight expression is untouched, but the saturation costs nothing here, because the ranking it corrupts is not what is carrying the run. The limit identified in Section~\ref{sec:weight-problem} is therefore a limit on the ranking rather than on the encoding: it bites exactly when the heuristic is doing the work, which on the standard BSP encoding it is and on the compact one it is not.

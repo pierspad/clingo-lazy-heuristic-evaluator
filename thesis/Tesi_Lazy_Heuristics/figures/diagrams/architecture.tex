@@ -1,0 +1,115 @@
+\documentclass[border=14pt]{standalone}
+\input{common.tex}
+
+\begin{document}
+
+\begin{tikzpicture}
+
+% ===========================================================================
+% TOP CENTER COLUMN: Stacked gringo and clasp
+% ===========================================================================
+\node[neutral, text width=44mm, minimum height=26mm, align=center] (gringo) at (5.0, 9.8)
+      {{\large\bfseries gringo}\\[4pt]
+       {\small\sffamily ground program\\ + heuristic facts}};
+
+\node[ground, text width=46mm, minimum height=26mm, align=center] (clasp) at (5.0, 6.4)
+      {{\large\bfseries clasp}\\[4pt]
+       {\small\sffamily CDNL search loop\\[4pt]
+        partial assignment}};
+
+\draw[flow, line width=1.0pt] (gringo) -- (clasp)
+      node[tag, midway, right=2mm, font=\small\bfseries] {ground program};
+
+% ===========================================================================
+% BOTTOM LEFT COLUMN: clingo-native binary (HeuristicPropagator above C++ backend)
+% ===========================================================================
+\node[neutral, text width=54mm, minimum height=34mm] (prop_native) at (-1.5, 0.4) {};
+\node[font=\large\bfseries, text=diagInk, anchor=north] (title_nat)
+      at ($(prop_native.north)+(0,-2mm)$) {HeuristicPropagator};
+\node[font=\small\ttfamily\bfseries, text=diagInk, anchor=north]
+      at ($(title_nat.south)+(0,-0.5mm)$) {(C++ build)};
+
+\node[draw=diagNeutralEdge, dashed, rounded corners=3pt, fill=white,
+      text width=48mm, align=center, font=\small, text=diagInk,
+      inner sep=4pt, anchor=north] at ($(prop_native.north)+(0,-12.5mm)$)
+      {rule AST templates\\[2pt]
+       materialised candidates\\[2pt]
+       incremental aggregate states};
+
+\node[lazy, text width=54mm, minimum height=30mm, align=center] (native) at (-1.5, -3.8)
+      {{\large\bfseries C++ backend}\\[4pt]
+       {\normalsize\ttfamily\bfseries \_\_heuristic(\dots) facts}\\[4pt]
+       {\small C++ evaluation of weight ASTs\\ over incremental aggregates}};
+
+\draw[biflow, line width=1.0pt] (prop_native) -- (native);
+
+\begin{scope}[on background layer]
+  \node[draw=diagLazyEdge, fill=diagLazy!25, dashed, rounded corners=5pt, line width=1.0pt,
+        fit=(prop_native) (native), inner sep=10pt] (box_native) {};
+  \node[font=\large\bfseries\ttfamily, text=diagLazyEdge, anchor=south west, align=left]
+        at (box_native.north west) {clingo-native\\[2pt]binary};
+\end{scope}
+
+% ===========================================================================
+% BOTTOM RIGHT COLUMN: clingo-prolog binary (HeuristicPropagator above Prolog backend)
+% ===========================================================================
+\node[neutral, text width=54mm, minimum height=34mm] (prop_prolog) at (11.5, 0.4) {};
+\node[font=\large\bfseries, text=diagInk, anchor=north] (title_pro)
+      at ($(prop_prolog.north)+(0,-2mm)$) {HeuristicPropagator};
+\node[font=\small\ttfamily\bfseries, text=diagInk, anchor=north]
+      at ($(title_pro.south)+(0,-0.5mm)$) {(Prolog build)};
+
+\node[draw=diagNeutralEdge, dashed, rounded corners=3pt, fill=white,
+      text width=48mm, align=center, font=\small, text=diagInk,
+      inner sep=4pt, anchor=north] at ($(prop_prolog.north)+(0,-12.5mm)$)
+      {assignment store (two hash maps)\\[2pt]
+       SWI-Prolog term cache\\[2pt]
+       foreign trail predicates};
+
+\node[lazy, text width=54mm, minimum height=30mm, align=center] (prolog) at (11.5, -3.8)
+      {{\large\bfseries Prolog backend}\\[4pt]
+       {\normalsize\ttfamily\bfseries heuristic("\dots") strings}\\[4pt]
+       {\small in-process SWI-Prolog engine\\ reading the trail in place}};
+
+\draw[biflow, line width=1.0pt] (prop_prolog) -- (prolog);
+
+\begin{scope}[on background layer]
+  \node[draw=diagLazyEdge, fill=diagLazy!25, dashed, rounded corners=5pt, line width=1.0pt,
+        fit=(prop_prolog) (prolog), inner sep=10pt] (box_prolog) {};
+  \node[font=\large\bfseries\ttfamily, text=diagLazyEdge, anchor=south east, align=right]
+        at (box_prolog.north east) {clingo-prolog\\[2pt]binary};
+\end{scope}
+
+% ===========================================================================
+% 3 SEPARATE VERTICAL CALLBACK BOXES IN THE CENTER WITH ADEQUATE ARROWS
+% ===========================================================================
+
+% --- Step 1: init (once at startup) ---
+\node[fill=white, draw=diagLine, rounded corners=4pt, inner sep=4.5pt, align=center, text width=42mm, font=\small, text=diagInk]
+      (box_init) at (5.0, 3.6)
+      {\textbf{1. }\texttt{init}\\[2pt]{\scriptsize (once at solver setup)}};
+
+\draw[flow, line width=1.0pt] (clasp.south) -- (box_init.north);
+\draw[flow, line width=1.0pt] (box_init.west) -| ($(box_native.north)+(1.5,0)$);
+\draw[flow, line width=1.0pt] (box_init.east) -| ($(box_prolog.north)+(-1.5,0)$);
+
+% --- Step 2: propagate / undo (back-and-forth trail sync loop) ---
+\node[fill=white, draw=diagLine, rounded corners=4pt, inner sep=4.5pt, align=center, text width=42mm, font=\small, text=diagInk]
+      (box_prop) at (5.0, 0.4)
+      {\textbf{2. }\texttt{propagate} / \texttt{undo}\\[2pt]{\scriptsize (trail sync / back-and-forth)}};
+
+\draw[biflow, line width=1.0pt] (box_prop.west) -- (prop_native.east);
+\draw[biflow, line width=1.0pt] (box_prop.east) -- (prop_prolog.west);
+
+% --- Step 3: decide (once per decision step -> literal) ---
+\node[fill=white, draw=diagLine, rounded corners=4pt, inner sep=4.5pt, align=center, text width=42mm, font=\small, text=diagInk]
+      (box_decide) at (5.0, -2.8)
+      {\textbf{3. }\texttt{decide}\\[2pt]{\scriptsize (once per decision step $\to$ literal)}};
+
+\draw[flow, line width=1.0pt] (prop_native.east) |- ($(box_decide.west)+(0,2mm)$);
+\draw[flow, line width=1.0pt] (prop_prolog.west) |- ($(box_decide.east)+(0,2mm)$);
+\draw[flow, line width=1.0pt] (box_decide.north) -- (box_prop.south);
+
+\end{tikzpicture}
+
+\end{document}
